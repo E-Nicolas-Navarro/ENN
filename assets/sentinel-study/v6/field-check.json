@@ -1,0 +1,50 @@
+{
+  "sourceSHA256": "932ea86a09afe5c510df799558a274112d5e9b1ce5fadc3883d6130d17a5018d",
+  "outfit": {
+    "assembly": "590232bf45541a493010bcf13f3b8cebc2f923944c02fd1886d80fe0fd540b7a",
+    "garment": "b2e1f13e7a5c315e6796638f88826a227db8b3b1b03b57e69162ec57da819a39",
+    "hoodObjects": 66,
+    "collarAndShoulders": 119,
+    "sampledFrames": [
+      1,
+      24,
+      39,
+      55,
+      68,
+      78,
+      89,
+      103,
+      121,
+      138,
+      150,
+      166,
+      184
+    ],
+    "testedPanels": [
+      "Hood · ripstop outer",
+      "Hood · facing",
+      "Hood · nape lining",
+      "Hood · rolled canvas",
+      "Mantle · folded lining"
+    ],
+    "intersections": 0,
+    "sampledClearanceMM": 12.59,
+    "maxCrownTravelMM": 114.6
+  },
+  "travel": {
+    "frames": 192,
+    "fps": 24,
+    "seamless": true,
+    "yawDeg": [
+      -23.0,
+      22.9
+    ],
+    "pinDistanceMM": [
+      202.73,
+      233.42
+    ],
+    "minRodEngagementMM": 43.58,
+    "minExposedRodMM": 41.73,
+    "axisErrorMM": 0.00048
+  }
+}

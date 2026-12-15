@@ -1,0 +1,93 @@
+.portrait {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #0c0f0f;
+}
+.portrait img, .stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  opacity: 0;
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
+}
+.stage[data-ready=true] { opacity: 1; transition: opacity .45s ease-out; }
+.stage:focus-visible { outline-offset: -4px; }
+.stage:disabled { cursor: default; }
+/* Keep the full spread interactive, including the dark side of the frame.
+   Hide the poster once live, so it cannot bleed through the feathered edge. */
+.cover { background: transparent; }
+.cover img, .cover .stage canvas {
+  position: absolute;
+  inset: 0 0 0 auto;
+  /* Fit the hood and both piston seals on wide screens.
+     This is the crop window: the underlying render stays at 4:5. */
+  width: auto;
+  max-width: 60%;
+  aspect-ratio: 1.06;
+  object-position: 52% 30%;
+  mask-image: linear-gradient(to right, transparent, #0001 6%, #0008 18%, #000e 30%, #000 39%);
+}
+/* Start in the same low light as the particles. A static preview (no script,
+   reduced motion or failed WebGL) keeps the original, fully lit render. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .cover:has(.stage) img { filter: grayscale(1) brightness(.42); }
+}
+.cover .stage[data-ready=true] { transition-duration: .18s; }
+.cover:has(.stage[data-ready=true]) img { visibility: hidden; transition: visibility 0s .18s; }
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .cover img, .cover .stage canvas {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    object-position: 50% 24%;
+    mask-image: linear-gradient(to bottom, #000 56%, #000a 72%, #0003 85%, transparent);
+  }
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--control-gap, clamp(10px, 1.8vw, 32px));
+  font-size: var(--control-size, inherit);
+  border-block: var(--control-rule, none);
+  color: var(--fg);
+}
+.controls button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  border: none;
+  padding: 0 3px;
+  background: none;
+  min-height: 44px;
+  font: inherit;
+  white-space: nowrap;
+}
+.controls svg { width: 11px; fill: currentColor; }
+.controls button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.controls button[aria-pressed]::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--dim,#a5a8a3);
+  border-radius: 50%;
+}
+.controls button[aria-pressed=true]::before { border-color: var(--focus,var(--fg)); background: var(--focus,var(--fg)); }
+.controls button[aria-busy=true]::before { border-style: dashed; }
+@media (max-width: 480px) {
+  .controls { grid-column: 1 / -1; gap: 6px; }
+}

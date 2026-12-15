@@ -1,0 +1,71 @@
+{
+  "sourceSHA256": "590232bf45541a493010bcf13f3b8cebc2f923944c02fd1886d80fe0fd540b7a",
+  "independence": {
+    "images": 0,
+    "uvLayers": 0,
+    "cameraDependentObjects": 0,
+    "initialView": "front / ortho"
+  },
+  "morphology": {
+    "centredParts": 7,
+    "medianErrorMM": 0.0,
+    "reflectedPairs": 13,
+    "maxPairErrorMM": 0.0,
+    "opticalSeatsMM": [
+      [
+        -75.0,
+        -183.0,
+        0.0
+      ],
+      [
+        75.0,
+        -183.0,
+        0.0
+      ]
+    ],
+    "lensRadiiMM": [
+      18.41,
+      33.19
+    ],
+    "lensReachesMM": [
+      186.35,
+      196.83
+    ],
+    "noseAboveLatchMM": 24.67,
+    "mouthAboveCheekMM": 51.86,
+    "filterRecessMM": 16.07,
+    "filterRays": {
+      "bed": 29,
+      "wire": 36
+    }
+  },
+  "topology": {
+    "solidObjects": 1131,
+    "linkedMeshes": 889,
+    "sweptDetails": 278,
+    "openMeshes": 0,
+    "negativeVolumes": 0,
+    "shellsCheckedForCrossings": 364
+  },
+  "attachment": {
+    "contactGroups": 1,
+    "fitToleranceMM": 0.325,
+    "attachedObjects": 1409
+  },
+  "travel": {
+    "frames": 192,
+    "fps": 24,
+    "seamless": true,
+    "yawDeg": [
+      -23.0,
+      22.9
+    ],
+    "pinDistanceMM": [
+      202.73,
+      233.42
+    ],
+    "minRodEngagementMM": 43.58,
+    "minExposedRodMM": 41.73,
+    "axisErrorMM": 0.00036
+  }
+}

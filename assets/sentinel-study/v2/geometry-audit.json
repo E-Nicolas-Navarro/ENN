@@ -1,0 +1,167 @@
+{
+  "objects": 140,
+  "armour": [
+    {
+      "name": "Facial armour / continuous double curvature",
+      "vertices": 7158,
+      "faces": 6285,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Frontal crown",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Right parietal",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Left parietal",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Crown closing cap",
+      "vertices": 1490,
+      "faces": 1536,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Temporal recessed plate -1",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Occipital shell -1",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Swept jaw armour -1",
+      "vertices": 2160,
+      "faces": 2158,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Temporal recessed plate 1",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Occipital shell 1",
+      "vertices": 2560,
+      "faces": 2558,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Swept jaw armour 1",
+      "vertices": 2160,
+      "faces": 2158,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Panel retention seat",
+      "vertices": 64,
+      "faces": 34,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Retention hex recess",
+      "vertices": 12,
+      "faces": 8,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Panel retention seat.001",
+      "vertices": 64,
+      "faces": 34,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Retention hex recess.001",
+      "vertices": 12,
+      "faces": 8,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Panel retention seat.002",
+      "vertices": 64,
+      "faces": 34,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Retention hex recess.002",
+      "vertices": 12,
+      "faces": 8,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Panel retention seat.003",
+      "vertices": 64,
+      "faces": 34,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Retention hex recess.003",
+      "vertices": 12,
+      "faces": 8,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Panel retention seat.004",
+      "vertices": 64,
+      "faces": 34,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Retention hex recess.004",
+      "vertices": 12,
+      "faces": 8,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Panel retention seat.005",
+      "vertices": 64,
+      "faces": 34,
+      "nonManifoldEdges": 0,
+      "finite": true
+    },
+    {
+      "name": "Retention hex recess.005",
+      "vertices": 12,
+      "faces": 8,
+      "nonManifoldEdges": 0,
+      "finite": true
+    }
+  ],
+  "scope": "Base armour topology only. Does not certify intersections between separate parts or production topology."
+}

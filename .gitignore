@@ -1,0 +1,15 @@
+node_modules/
+.next/
+*.tsbuildinfo
+.env*
+.vercel/
+
+# Blender autosave backups
+*.blend1
+# Saved web page that may hold Google session data
+assets/Google Flow*/
+assets/Google Flow*.html
+# Empty local tool folders
+.aws/
+.agents/
+.codex/

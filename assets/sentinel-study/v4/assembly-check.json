@@ -1,0 +1,29 @@
+{
+  "scope": "Static evaluated meshes. Tests the three cloth shells, not seams, curve objects, rigid-to-rigid clearances, containment or motion.",
+  "meshes": 564,
+  "curves": 53,
+  "cameras": [
+    "Camera · portrait",
+    "Camera · structure",
+    "Camera · front",
+    "Camera · head",
+    "Camera · detail"
+  ],
+  "evaluated_vertices": 525015,
+  "nonfinite": [],
+  "cloth": {
+    "Hood · ripstop outer": {
+      "self_nonadjacent": 0,
+      "intersections": {}
+    },
+    "Mantle · bias wrap": {
+      "self_nonadjacent": 0,
+      "intersections": {}
+    },
+    "Cowl · facing": {
+      "self_nonadjacent": 0,
+      "intersections": {}
+    }
+  },
+  "flange_from_glass_mm": 7.5
+}

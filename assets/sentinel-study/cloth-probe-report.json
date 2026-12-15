@@ -1,0 +1,22 @@
+{
+  "runtime": "Node CPU, not browser or WebGPU",
+  "vertices": 1189,
+  "constraints": 6786,
+  "steps": 360,
+  "simulatedSeconds": 3,
+  "elapsedMs": 2570.210509,
+  "meanStepMs": 7.139473636111111,
+  "maxStepMs": 19.616104000000007,
+  "finite": true,
+  "maxPinError": 0,
+  "maxDisplacement": 0.20733142676718813,
+  "maxStructuralStrain": 0.22460515712224738,
+  "minColliderDistance": 0.9999999999999996,
+  "limitations": [
+    "No self collision",
+    "No friction model",
+    "No dynamic render-mesh or trim binding",
+    "Only ellipsoid head collision",
+    "Only isolated cage preview; not full bust integration"
+  ]
+}
