@@ -1,4 +1,5 @@
 'use client';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardController } from '@/lib/keyboard-scene';
 import layout from '@/lib/keyboard-layout.json';
@@ -34,7 +35,7 @@ export default function KeyboardStudy(){
    <canvas ref={canvas} tabIndex={status==='ready'?0:-1} className={`${styles.canvas} ${status==='ready'?styles.ready:''}`} aria-label="Teclado 3D. Clic para enfocar; escribí con el teclado físico o tocá las teclas. Tab para salir." />
    <span className={styles.status}>{status==='ready'?`3D interactivo · ${backend}`:status==='loading'?'Cargando 3D…':'3D detenido · Se está mostrando una imagen'}</span>
   </section>
-  {status==='fallback'&&<div className={styles.failure} role="alert"><strong>La escena 3D no está funcionando: esto es una imagen de respaldo.</strong><p>{error}</p><a href="/lab/keyboard?renderer=webgl">Iniciar 3D en modo compatible (WebGL2) →</a></div>}
+  {status==='fallback'&&<div className={styles.failure} role="alert"><strong>La escena 3D no está funcionando: esto es una imagen de respaldo.</strong><p>{error}</p><a href="/lab/keyboard?renderer=webgl">Iniciar 3D en modo compatible (WebGL2) <ArrowRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a></div>}
   <div className={styles.controls}>
    <div className={styles.buttons}>
     <button disabled={status!=='ready'} aria-pressed={macro} onClick={()=>view(true)}>Macro E</button>

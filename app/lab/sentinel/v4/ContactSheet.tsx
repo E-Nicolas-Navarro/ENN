@@ -1,4 +1,5 @@
 'use client';
+import { ArrowUpRight } from 'lucide-react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -65,7 +66,7 @@ export default function ContactSheet() {
           <span aria-live="polite">{name}</span>
           <Link href="/lab/sentinel/v6" prefetch={false}>V6 en 360°</Link>
           <a href={active === 0 ? '/studies/sentinel/v5/portrait.webp' : image.src}>
-            {active === 0 ? 'Retrato 4:3' : 'Ver original'} <span aria-hidden="true">↗</span>
+            {active === 0 ? 'Retrato 4:3' : 'Ver original'} <span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span>
           </a>
         </footer>
       </section>

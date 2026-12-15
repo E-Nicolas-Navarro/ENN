@@ -35,3 +35,9 @@ The five studio cases use local WebP stills in `public/work/` for review. Each e
 
 Original knife: /home/nico/nas/W/Laboratorio/00_Modelado/Estudios_Blender/Knife/Knife_Low.blend. Export includes SM_Blade, SM_Handle, SM_Screw only. Original files untouched.
 Logos in /home/nico/Downloads: Refined 01.svg, Refined 02 · Open.svg, Refined 03 · Cut.svg.
+
+## Kinetic Rush breakdown
+Source: ~/nas/W/Laboratorio/02_Animacion/Kinetic_Rush_Starter_Files. `public/work/kinetic-passes.mp4` is a 2560 × 1080 2×2 grid of the same 120 frames: final (KineticRush.mp4), light (OF/V03), clay (White.mp4) and wireframe (OF/V02). Every pass starts at scene frame 20, so they are frame-aligned. `light_pass.mp4` is an earlier lighting test and is not used. Process stills come from Bsmnt-MKT-KineticRush-Nico.mp4 (6.5, 9.5, 12.5, 20.5 and 26.5 s). Pending confirmation from Nico: authorship of the box robot's rig/animation and the scientists' cloth.
+
+## B-View
+https://b-view.vercel.app/ — Nico's daily 3D model inspector (inspect, optimize, studio, compare; GLB/glTF/FBX/OBJ with Draco, Meshopt, KTX2; material creation in progress). Built with AI assistance. Current still is the home screen; replace it with a capture of a loaded model.

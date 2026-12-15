@@ -1,27 +1,42 @@
 'use client';
+import { ArrowUpRight, ArrowUp, ArrowDown } from 'lucide-react';
 
 import Image from 'next/image';
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Frutal, Photo, TruckMatte, number, views } from './Frutal';
 import sheet from './Catalog.module.css';
 import styles from './WorkGrid.module.css';
 import { jumpBy } from '@/lib/scroll';
+import { KineticBreakdown } from './Kinetic';
 
 type Language = 'en' | 'es';
 type Clip = { src: string; poster: string; label: string };
-type Still = { src: string; alt: string };
+type Still = { src: string; alt: string; credit?: string };
 type Work = { name: string; description: string; tag: string } & (
   | { id: 'kinetic'; preview: ReactNode; video: Clip }
   | { id: 'frutal'; preview: ReactNode; breakdown: string }
   | {
-      id: 'basement' | 'ship' | 'daylight' | 'until' | 'nextjs-conf';
+      id: 'basement' | 'ship' | 'daylight' | 'until' | 'nextjs-conf' | 'bview';
       image: Still;
       note: string;
       process?: string;
       article: { title: string; url: string; label?: string };
     }
 );
+
+// Same language as Sentinel's 3D intro (lib/sentinel-cloud.ts, registeredUV):
+// the name is cut into horizontal bands that start out of register and in
+// gray, snap back with one small correction, then the colour returns.
+// Band offsets in em; the quiet rows stay put, as in the shader.
+const SLIP = [-.16, .07, 0, .21, -.09, .13];
+function SlipName({ text }: { text: string }) {
+  return <span className={styles.slip}>
+    <span className={styles.slipBase}>{text}</span>
+    {SLIP.map((x, i) => <span key={i} aria-hidden="true" className={styles.band}
+      style={{ '--i': i, '--x': `${x}em` } as CSSProperties}>{text}</span>)}
+  </span>;
+}
 
 function ProjectImage({ image, thumbnail = false }: { image: Still; thumbnail?: boolean }) {
   return <span className={styles.still}>
@@ -73,12 +88,13 @@ function WorkDetail({ work, index, initialView, lang, close }: {
         <p>{work.description}</p>
       </div>
       <KineticFilm video={work.video} lang={lang} />
+      <KineticBreakdown lang={lang} />
     </> : <>
       <figure className={styles.artwork}>
         <ProjectImage image={work.image} />
         <figcaption>
           <span>{work.article.title}</span>
-          <span>{es ? 'Imagen' : 'Image'}: basement.studio</span>
+          <span>{es ? 'Imagen' : 'Image'}: {work.image.credit ?? 'basement.studio'}</span>
         </figcaption>
       </figure>
       <div className={styles.story}>
@@ -89,15 +105,15 @@ function WorkDetail({ work, index, initialView, lang, close }: {
     </>}
     <footer className={`${sheet.credit} ${styles.end}`}>
       {work.id === 'kinetic' && <a href="https://kineticrush.createwithclint.com/" target="_blank" rel="noreferrer">
-        {es ? 'Ver el desafío' : 'View challenge'} ↗
+        {es ? 'Ver el desafío' : 'View challenge'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
       </a>}
       {work.id === 'basement' && <a href="https://basement.studio/" target="_blank" rel="noreferrer">
-        {es ? 'Visitar el sitio' : 'Visit website'} ↗
+        {es ? 'Visitar el sitio' : 'Visit website'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
       </a>}
       {article && <a href={article.url} target="_blank" rel="noreferrer">
-        {article.label ?? (es ? 'Leer la nota del equipo' : 'Read the team’s article')} ↗
+        {article.label ?? (es ? 'Leer la nota del equipo' : 'Read the team’s article')} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
       </a>}
-      <button className={sheet.action} onClick={close}>{es ? 'Volver a proyectos' : 'Back to work'} ↑</button>
+      <button className={sheet.action} onClick={close}>{es ? 'Volver a proyectos' : 'Back to work'} <ArrowUp aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
     </footer>
   </section>;
 }
@@ -149,14 +165,14 @@ export default function WorkGrid({ works, lang }: { works: Work[]; lang: Languag
           </> : <>
             <span className={styles.index}>{number(index)}</span>
             {'image' in work && <ProjectImage image={work.image} thumbnail />}
-            <span className={styles.name}>{work.name} <b aria-hidden="true">+</b></span>
+            <span className={styles.name}><SlipName text={work.name} /> <b aria-hidden="true">+</b></span>
             <span className={styles.description}>{work.description}</span>
             <span className={styles.tag}>{work.tag}</span>
           </>}
         </button>
         {!expanded && work.id === 'frutal' && <div className={styles.breakdown}>
           <button className={styles.label} id="truck-study" aria-controls={panel} onClick={e => open(e, work.id)}>
-            {work.breakdown}<strong>{es ? 'Ver ficha interactiva' : 'Explore the truck'} ↓</strong>
+            {work.breakdown}<strong>{es ? 'Ver ficha interactiva' : 'Explore the truck'} <ArrowDown aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></strong>
           </button>
           <div className={styles.thumbs}>
             {views.map((shot, i) => <button key={shot.file} id={shot.file} aria-controls={panel}

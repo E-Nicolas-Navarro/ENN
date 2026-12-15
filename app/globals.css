@@ -164,26 +164,14 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
    eyes at RECOGNITION (1.12s) and the rest arrives as the room comes up. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .identity-hero[data-intro=pending] .hero-person > * { opacity: 0; }
-.identity-hero[data-intro=play] .glyph { animation: hero-glyph .3s var(--d) both; }
-.identity-hero[data-intro=play] h1 { animation: hero-signal .18s .68s both; }
+.identity-hero[data-intro=play] .glyph { animation: hero-glyph 1.05s ease-in-out var(--d) both; }
+.identity-hero[data-intro=play] .hero-profession { animation: hero-glyph 1.2s ease-in-out both; }
 .identity-hero[data-intro=play] .hero-dot { animation: hero-ignite .62s cubic-bezier(.2,.8,.2,1) 1.06s both; }
 .identity-hero[data-intro=play] .hero-positioning { animation: hero-lift 1s cubic-bezier(.2,.7,.2,1) 1.9s both; }
 .identity-hero[data-intro=play] .work-link { animation: hero-lift .7s cubic-bezier(.2,.7,.2,1) 2.15s both; }
-/* Hard steps, no tweening: a ghost frame, a blank, then the solid block. */
 @keyframes hero-glyph {
-  0% { opacity: 0; animation-timing-function: steps(1, end); }
-  20% { opacity: .38; animation-timing-function: steps(1, end); }
-  40% { opacity: 0; animation-timing-function: steps(1, end); }
-  55% { opacity: .7; animation-timing-function: steps(1, end); }
-  75% { opacity: .3; animation-timing-function: steps(1, end); }
-  100% { opacity: 1; }
-}
-@keyframes hero-signal {
-  0% { opacity: 1; animation-timing-function: steps(1, end); }
-  15% { opacity: .35; transform: translateX(.012em); animation-timing-function: steps(1, end); }
-  45% { opacity: .85; transform: none; animation-timing-function: steps(1, end); }
-  65% { opacity: .5; transform: translateX(-.006em); animation-timing-function: steps(1, end); }
-  100% { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes hero-ignite {
   from { opacity: 0; text-shadow: 0 0 0 rgba(255,172,94,0); }

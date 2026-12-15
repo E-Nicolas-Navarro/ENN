@@ -1,4 +1,5 @@
 'use client';
+import { ArrowUpRight } from 'lucide-react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -89,7 +90,7 @@ export default function Viewer() {
           <Image src="/brand/enn-cut.svg" width={55} height={22} alt="ENN" />
         </Link>
         <h1>Sentinel 04 <span>V6</span></h1>
-        <Link href="/lab/sentinel/v4" prefetch={false}>Estudio V5 <span aria-hidden="true">↗</span></Link>
+        <Link href="/lab/sentinel/v4" prefetch={false}>Estudio V5 <span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span></Link>
       </header>
 
       <div className={styles.stage}>
@@ -136,7 +137,7 @@ export default function Viewer() {
           ))}
         </div>
         <a className={styles.print} href={print} aria-label={'Abrir render: ' + shot.name}>
-          Ver render <span aria-hidden="true">↗</span>
+          Ver render <span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span>
         </a>
       </footer>
     </main>

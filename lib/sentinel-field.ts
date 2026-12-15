@@ -1,5 +1,5 @@
 import {
-  type BufferGeometry, Camera, LinearSRGBColorSpace, Mesh, MeshStandardMaterial, PlaneGeometry,
+  BufferAttribute, BufferGeometry, Points, Camera, LinearSRGBColorSpace, Mesh, MeshStandardMaterial, PlaneGeometry,
   Scene, ShaderMaterial, TextureLoader, Vector2, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -74,6 +74,35 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
   background.frustumCulled = false;
   background.renderOrder = -1;
   world.add(background, body.scene, suit.scene);
+  // Suspended motes occupy a shallow volume in front of the portrait.
+  const dustGeo = new BufferGeometry();
+  const seeds = new Float32Array(96 * 3);
+  for (let i = 0; i < seeds.length; i++) {
+    const n = Math.sin(i * 127.1 + 17.4) * 43758.545;
+    seeds[i] = n - Math.floor(n);
+  }
+  dustGeo.setAttribute('position', new BufferAttribute(seeds, 3));
+  const dustMat = new ShaderMaterial({
+    uniforms: { age: { value: 0 }, density: { value: 1 } },
+    transparent: true, depthWrite: false,
+    vertexShader: `
+      uniform float age, density; varying float glow;
+      void main() {
+        float y = fract(position.y + age * (.008 + .009 * position.z));
+        vec3 p = vec3((position.x-.5)*1.3+.024*sin(age*.38+position.y*20.),
+                      y*1.4-.75,.10+.47*position.z);
+        glow = smoothstep(0.,.12,y)*(1.-smoothstep(.86,1.,y));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+        gl_PointSize = density * (1.6 + 2.1*position.z);
+      }`,
+    fragmentShader: `varying float glow; void main(){
+      float a = 1.-smoothstep(.03,.5,length(gl_PointCoord-.5));
+      gl_FragColor = vec4(.99,.87,.69,.38*a*glow);
+    }`,
+  });
+  const dust = new Points(dustGeo, dustMat);
+  dust.frustumCulled = false;
+  world.add(dust);
   let triangleCount = 0;
   const surfaces: { mesh: Mesh; rest: BufferGeometry; expanded?: BufferGeometry }[] = [];
   const materials = new Set<ShaderMaterial>();
@@ -143,6 +172,9 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     cloud.resize(size.width);
   }
   function draw(seconds: number, neural: Float32Array | null = null) {
+    dustMat.uniforms.age.value += Math.min(seconds,.1);
+    dustMat.uniforms.density.value = canvas.width / 800;
+    dust.visible = !field.showWire.value;
     motion.advance(seconds);
     // Two damped pendulums: the heavier tips lag the turn, then settle
     // under gravity. Short substeps keep the spring stable on touch devices.
@@ -202,6 +234,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     }
     for (const material of materials) material.dispose();
     target?.dispose();
+    dustGeo.dispose(); dustMat.dispose();
     shadow.dispose();
     fabric.cloth.dispose();
     court.dispose();

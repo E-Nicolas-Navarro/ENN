@@ -1,4 +1,5 @@
 'use client';
+import { ArrowUpRight } from 'lucide-react';
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
@@ -24,7 +25,7 @@ function Profile() {
     </div>
     <footer className={styles.credit}>
       <a href="mailto:enicolasnavarro@gmail.com">enicolasnavarro@gmail.com</a>
-      <a className={styles.action} href="#indice">Volver al índice ↗</a>
+      <a className={styles.action} href="#indice">Volver al índice <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
     </footer>
   </section>;
 }
@@ -82,7 +83,7 @@ export default function Catalog() {
         <a href="#indice" aria-current={page === 'indice' ? 'page' : undefined}>Índice</a>
         <a href="#perfil" aria-current={page === 'perfil' ? 'page' : undefined}>Perfil</a>
       </nav>
-      <a className="contact-link" href="mailto:enicolasnavarro@gmail.com">Contacto <span aria-hidden="true">↗</span></a>
+      <a className="contact-link" href="mailto:enicolasnavarro@gmail.com">Contacto <span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span></a>
     </header>
     <div className={styles.wrap}>
       {page === 'perfil' ? <Profile /> : page === 'obra' ? <Frutal index={index} select={select} /> :
@@ -99,7 +100,7 @@ export default function Catalog() {
           </div>
           <div className={styles.entry}>
             <h1>Destino Frutal</h1><span>{views[index].es.name}</span><time>2024</time>
-            <a ref={open} className={styles.action} href="#obra">Ver proyecto <span aria-hidden="true">↗</span></a>
+            <a ref={open} className={styles.action} href="#obra">Ver proyecto <span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span></a>
           </div>
         </section>}
     </div>

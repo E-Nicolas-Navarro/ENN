@@ -1,4 +1,5 @@
 'use client';
+import { ArrowUpRight, ArrowRight, ArrowLeft, ArrowUp, MoveHorizontal } from 'lucide-react';
 
 import { useRef, useState } from 'react';
 import { useGallery } from './useGallery';
@@ -106,7 +107,7 @@ export function Frutal({ index, select, lang = 'es', onClose }: {
       <div className={styles.comparison} id="layers" hidden={!compare}>
         <Photo index={0} lang={lang} />
         <div style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}><Photo index={2} lang={lang} /></div>
-        <span className={styles.handle} aria-hidden="true" style={{ left: split + '%' }}>↔</span>
+        <span className={styles.handle} aria-hidden="true" style={{ left: split + '%' }}><MoveHorizontal aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span>
         <input type="range" aria-label={es ? 'Proporción del modelo gris' : 'Clay model percentage'}
           aria-valuetext={`${split}% ${es ? 'modelo' : 'clay'}, ${100 - split}% render`}
           min={0} max={100} value={split} onChange={e => setSplit(e.currentTarget.valueAsNumber)} />
@@ -117,17 +118,17 @@ export function Frutal({ index, select, lang = 'es', onClose }: {
       <output aria-live="off">{split}%</output>
       <button onClick={() => setSplit(0)}>Final</button>
     </div> : <div className={styles.navigation}>
-      <button aria-label={es ? 'Vista anterior' : 'Previous view'} aria-disabled={!index} onClick={e => go(index - 1, e.detail > 0)}>←</button>
+      <button aria-label={es ? 'Vista anterior' : 'Previous view'} aria-disabled={!index} onClick={e => go(index - 1, e.detail > 0)}><ArrowLeft aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
       <span>{index + 1} / {views.length}</span>
-      <button aria-label={es ? 'Vista siguiente' : 'Next view'} aria-disabled={index === views.length - 1} onClick={e => go(index + 1, e.detail > 0)}>→</button>
+      <button aria-label={es ? 'Vista siguiente' : 'Next view'} aria-disabled={index === views.length - 1} onClick={e => go(index + 1, e.detail > 0)}><ArrowRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
     </div>}
     <p className={styles.statement}>{es ? 'Antes de sumar óxido y pintura saltada, la camioneta ya tenía que tener carácter en gris.' : 'Before I added rust and chipped paint, the truck had to have character in plain gray.'}</p>
     <footer className={styles.credit}>
       <p>{es ? 'Modelado, materiales y codirección' : 'Modeling, materials and co-direction'} · Enzo Nicolas Navarro<br />
         {es ? 'Cortometraje realizado junto a' : 'Short film made with'} Franco Camargo · 2024</p>
-      <a href="https://www.youtube.com/watch?v=qyoi00mIv48" target="_blank" rel="noreferrer">{es ? 'Ver corto y créditos' : 'Film and credits'} ↗</a>
-      {onClose ? <button className={styles.action} onClick={onClose}>{es ? 'Volver a proyectos' : 'Back to work'} ↑</button>
-        : <a className={styles.action} href="#indice">Volver al índice ↗</a>}
+      <a href="https://www.youtube.com/watch?v=qyoi00mIv48" target="_blank" rel="noreferrer">{es ? 'Ver corto y créditos' : 'Film and credits'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
+      {onClose ? <button className={styles.action} onClick={onClose}>{es ? 'Volver a proyectos' : 'Back to work'} <ArrowUp aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
+        : <a className={styles.action} href="#indice">Volver al índice <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>}
     </footer>
   </section>;
 }

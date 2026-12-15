@@ -1,4 +1,5 @@
 'use client';
+import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import KnifeExperiment from './KnifeExperiment';
 import { SentinelStage } from './Sentinel';
@@ -29,7 +30,7 @@ export default function Portfolio() {
     }
     if (w.id === 'frutal') return { ...base, id: w.id, breakdown: w.breakdown![lang],
       preview: <YouTubeLite id="qyoi00mIv48" poster="/work/destino-frutal.jpg" title="Destino Frutal" playLabel={t.play} /> };
-    return { ...base, id: w.id, image: { src: w.image!.src, alt: w.image!.alt[lang] }, note: w.note![lang],
+    return { ...base, id: w.id, image: { ...w.image!, alt: w.image!.alt[lang] }, note: w.note![lang],
       process: w.process?.[lang], article: { ...w.article!, label: w.article!.label?.[lang] } };
   });
   useEffect(() => { const stored = localStorage.getItem('enn-language'); if (stored === 'es') setLang('es'); }, []);
@@ -40,7 +41,7 @@ export default function Portfolio() {
     <header className="header">
       <a href="#" aria-label="ENN — Enzo Nicolas Navarro" className="brand"><AnimatedLogo /></a>
       <nav aria-label={lang === 'en' ? 'Main navigation' : 'Navegación principal'}><a href="#work">{t.work}</a><a href="#about">{t.about}</a></nav>
-      <div className="header-end"><div className="languages" aria-label="Language / Idioma">{(['en', 'es'] as const).map(l => <button key={l} aria-pressed={lang === l} onClick={() => { setLang(l); localStorage.setItem('enn-language', l); }}>{l.toUpperCase()}</button>)}</div><a className="contact-link" href="#contact">{t.contact}<span aria-hidden="true">↗</span></a></div>
+      <div className="header-end"><div className="languages" aria-label="Language / Idioma">{(['en', 'es'] as const).map(l => <button key={l} aria-pressed={lang === l} onClick={() => { setLang(l); localStorage.setItem('enn-language', l); }}>{l.toUpperCase()}</button>)}</div><a className="contact-link" href="#contact">{t.contact}<span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span></a></div>
     </header>
     <main id="main">
       <section className="identity-hero" aria-labelledby="hero-title" data-intro={rig.intro}>
@@ -48,7 +49,7 @@ export default function Portfolio() {
           <p className="hero-profession"><Decode text={t.role} play={play} delay={.05} duration={.42} /> <a href="https://basement.studio/" target="_blank" rel="noreferrer"><Decode text="basement.studio" play={play} delay={.3} duration={.4} /></a></p>
           <h1 id="hero-title" aria-label="Enzo Nicolas Navarro"><Glyphs text="Enzo Nicolas" /><br /><Glyphs text="Navarro" from={12} /><span className="hero-dot">.</span></h1>
           <p className="hero-positioning">{bio.headline}</p>
-          <a className="work-link" href="#work"><Decode text={lang === 'en' ? 'View projects' : 'Ver proyectos'} play={play} delay={2.2} duration={.45} /><span aria-hidden="true">↘</span></a>
+          <a className="work-link" href="#work"><Decode text={lang === 'en' ? 'View projects' : 'Ver proyectos'} play={play} delay={2.2} duration={.45} /><span aria-hidden="true"><ArrowDownRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span></a>
         </div>
         <div id="sentinel" className="hero-sentinel"><SentinelStage hero rig={rig} lang={lang} /></div>
       </section>
@@ -65,7 +66,7 @@ export default function Portfolio() {
           <p className="muted">{bio.background}</p>
         </div>
       </section>
-      <footer id="contact" className="contact-section"><span className="label">[03] {t.contact}</span><h2>{t.hello}</h2><div><a className="email-link" href="mailto:enicolasnavarro@gmail.com">enicolasnavarro@gmail.com ↗</a><a href="https://www.linkedin.com/in/enzo-nicol%C3%A1s-navarro/" target="_blank" rel="noreferrer">LinkedIn ↗</a><a href="https://www.artstation.com/nicolas_navarro" target="_blank" rel="noreferrer">ArtStation ↗</a></div><span>ENN / Enzo Nicolas Navarro</span></footer>
+      <footer id="contact" className="contact-section"><span className="label">[03] {t.contact}</span><h2>{t.hello}</h2><div><a className="email-link" href="mailto:enicolasnavarro@gmail.com">enicolasnavarro@gmail.com <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a><a href="https://www.linkedin.com/in/enzo-nicol%C3%A1s-navarro/" target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a><a href="https://www.artstation.com/nicolas_navarro" target="_blank" rel="noreferrer">ArtStation <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a></div><span>ENN / Enzo Nicolas Navarro</span></footer>
     </main>
   </>;
 }

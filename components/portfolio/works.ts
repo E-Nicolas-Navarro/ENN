@@ -3,11 +3,11 @@
 // for each case live in docs/content-brief.md.
 export type Language = 'en' | 'es';
 type Text = Record<Language, string>;
-type Media = { src: string; alt: Text };
+type Media = { src: string; alt: Text; credit?: string };
 type Article = { title: string; url: string; label?: Text };
 
 type Entry = {
-  id: 'kinetic' | 'frutal' | 'basement' | 'ship' | 'until' | 'daylight' | 'nextjs-conf';
+  id: 'kinetic' | 'frutal' | 'basement' | 'ship' | 'until' | 'daylight' | 'nextjs-conf' | 'bview';
   name: string;
   /** Kind of work; rendered as "kind / year". */
   kind: Text;
@@ -168,6 +168,30 @@ export const works: Entry[] = [
       title: 'Next.js Conf 2024', url: 'https://basement.studio/showcase/nextjs-conf-raising-the-bar-again',
       label: { en: 'View the case study', es: 'Ver el caso de estudio' },
     },
+  },
+  {
+    id: 'bview', name: 'B-View',
+    kind: { en: 'Tool', es: 'Herramienta' },
+    description: {
+      en: 'I brought the tools I use every day to check 3D models before they go on the web into a single app.',
+      es: 'Reuní en una sola app las herramientas que uso a diario para revisar modelos 3D antes de llevarlos a la web.',
+    },
+    note: {
+      en: 'I designed and built it with the help of AI. It shows attributes, geometry, texture types and compression, and lets me optimize a model or compare two versions side by side.',
+      es: 'La diseñé y la armé con ayuda de IA. Muestra atributos, geometría, tipos de textura y compresión, y me permite optimizar un modelo o comparar dos versiones.',
+    },
+    process: {
+      en: 'It opens GLB, glTF, FBX and OBJ files, including Draco, Meshopt and KTX2 compression. I’m now adding a tool for creating materials.',
+      es: 'Abre archivos GLB, glTF, FBX y OBJ, incluso con compresión Draco, Meshopt y KTX2. Ahora estoy sumando una herramienta para crear materiales.',
+    },
+    image: {
+      src: '/work/b-view.webp', credit: 'B-View',
+      alt: {
+        en: 'B-View’s home screen, with inspect, optimize, studio and compare tabs above a drop zone for 3D files.',
+        es: 'Pantalla de inicio de B-View, con las pestañas inspect, optimize, studio y compare sobre una zona para soltar archivos 3D.',
+      },
+    },
+    article: { title: 'b-view.vercel.app', url: 'https://b-view.vercel.app/', label: { en: 'Open B-View', es: 'Abrir B-View' } },
   },
 ];
 
