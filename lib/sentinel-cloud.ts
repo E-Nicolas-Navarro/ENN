@@ -1,26 +1,5 @@
-import { AdditiveBlending, BufferGeometry, Points, ShaderMaterial, type Texture } from 'three';
+import { AdditiveBlending, BufferGeometry, Points, ShaderMaterial, type Texture, Vector4 } from 'three';
 import type { IntroState } from './sentinel-intro';
-
-// The display and the points read the same slices. Contiguous rows move as
-// a unit; a few at the edge hold the last column like a line-scan exposure.
-export const registration = `
-uniform float mono, slip;
-vec2 registeredUV(vec2 uv) {
-  if (slip == 0.) return uv;
-  vec2 tile = floor(uv * vec2(12., 21.));
-  float row = fract(tile.y * .618 + .3);
-  float key = fract(dot(tile, vec2(.357, .791)));
-  // Keep the lens band in register. Cutting across the pupils makes two
-  // copies of the same iris when adjacent blocks sample overlapping areas.
-  float lenses = step(.5, uv.y) - step(.675, uv.y);
-  float shift = (row - .5) * .29 * step(.23, abs(row - .5));
-  uv.x += slip * (1. - .92 * lenses) * (shift + (key - .74) * .68 * step(.76, key));
-  uv.y += slip * (1. - lenses) * .08 * step(.91, key);
-  float edge = .78 + .1 * sin(21. * tile.y);
-  if (row < .46 && uv.x > edge) uv.x = mix(uv.x, edge, min(1., 3. * slip));
-  return clamp(uv, 0., 1.);
-}
-`;
 
 // The portrait target is opaque. During the intro its spare alpha channel
 // stores how far a surface can disperse: zero for the room, a small positive
@@ -44,55 +23,54 @@ float fragmentation(vec2 p, float t) {
 #endif
 `;
 
+// The same local weight that dims the solid surface lights its grains.
+// The optics stay clear; the cowl and cloth come together last.
+const assembly = `
+float unbound(float surface, float scatter) {
+  return smoothstep(.045, .79, surface * scatter);
+}
+`;
+
 export const bloomVertex = `
+#ifdef LOCAL_GLOW
+uniform vec4 frame;
+#endif
 varying vec2 uvBloom;
 void main() {
   uvBloom = uv;
-  gl_Position = vec4(position.xy, .9999, 1.);
-}`;
-export const bloomComposite = `
-${registration}
-uniform sampler2D bloomBase;
-uniform sampler2D bloomGlow;
-uniform float bloomStrength;
-uniform float bloomClamp;
-uniform float scatter, dark, rows;
-varying vec2 uvBloom;
-void main() {
-  vec2 uv = registeredUV(uvBloom);
-  vec4 sampleColor = texture2D(bloomBase, uv);
-  vec3 base = sampleColor.rgb;
-  if (dark > 0.) {
-    if (sampleColor.a < .01) {
-      base *= 1. - dark;
-    } else {
-      float loose = sampleColor.a * scatter;
-      float luma = dot(base, vec3(.29, .58, .13));
-      base = mix(base, luma * vec3(1., .8, .58), scatter * .56);
-      base *= 1. - smoothstep(.03, .91, loose);
-      // Fine horizontal readings stay above the aliasing limit on mobile.
-      float raster = .84 + .28 * cos(uvBloom.y * rows * 6.2831853);
-      float silver = luma * raster * (1.32 - 1.15 * sampleColor.a);
-      base = mix(base, vec3(silver), mono);
-    }
-  }
   #ifdef LOCAL_GLOW
-    // The field shaders already light the optical glass and its surround.
-    gl_FragColor = vec4(base, 1.);
+    gl_Position = vec4((frame.xy + uv * frame.zw) * 2. - 1., .9999, 1.);
   #else
-  vec3 glow = texture2D(bloomGlow, uv).rgb;
-  glow = mix(glow, vec3(glow.r), mono);
-  vec3 color = base + min(glow * bloomStrength, vec3(bloomClamp));
-  gl_FragColor = vec4(color, 1.);
+    gl_Position = vec4(position.xy, .9999, 1.);
   #endif
 }`;
 
+export const bloomComposite = `
+${assembly}
+uniform sampler2D bloomBase;
+uniform sampler2D bloomGlow;
+uniform float bloomStrength, bloomClamp, scatter;
+varying vec2 uvBloom;
+void main() {
+  vec4 surface = texture2D(bloomBase, uvBloom);
+  float loose = unbound(surface.a, scatter);
+  vec3 color = surface.rgb * mix(vec3(1.), vec3(.105, .055, .025), loose);
+  #ifndef LOCAL_GLOW
+    vec3 glow = texture2D(bloomGlow, uvBloom).rgb;
+    color += min(glow * bloomStrength, vec3(bloomClamp));
+  #endif
+  gl_FragColor = vec4(color, 1.);
+}`;
+
 const vertexShader = `
-${registration}
+${assembly}
 uniform sampler2D portrait;
-uniform float scatter, time, size;
+uniform vec4 frame;
+uniform float scatter, slip, time, size, wind, span;
 uniform int columns;
 varying vec3 light;
+varying vec2 kind;
+varying vec3 streak;
 
 // Stable samples: no random values change from one frame to the next.
 vec3 hash(vec2 p) {
@@ -101,66 +79,109 @@ vec3 hash(vec2 p) {
   return fract((q.xxy + q.yxx) * q.zyx);
 }
 
+// One gust. A grain peels off slowly and is then carried. Neighbours share
+// the undulation, so the current bunches them into wisps instead of dust.
+vec2 flight(float age, float reach, float lift, float phase) {
+  float d = age * age * (2. - age) * reach;
+  return vec2(-d, d * lift + .07 * smoothstep(0., .3, d) * (sin(phase + d * 7.) - .4 * sin(phase)));
+}
+
 void main() {
   vec2 cell = vec2(gl_VertexID % columns, gl_VertexID / columns);
   vec3 seed = hash(cell);
   vec3 grain = hash(cell + 19.72);
   vec2 uv = (cell + seed.xy) / (float(columns) * vec2(1., 1.25));
-  vec4 surface = textureLod(portrait, registeredUV(uv), 0.);
-  float loose = surface.a * scatter;
-  if (loose < .05) {
+  vec4 surface = textureLod(portrait, uv, 0.);
+  float loose = unbound(surface.a, scatter);
+
+  // The two registration moves belong to the grains, not to the face.
+  // The bulk of the cloud closes onto the corresponding material.
+  float row = fract(floor(uv.y * 21.) * .618 + .3) - .5;
+  float phase = uv.y * 17. + 2.1 * sin(uv.x * 6. + uv.y * 4.);
+  float stream = .5 + .5 * sin(phase);
+  // The wind lifts ribbons of grains and leaves gaps between them.
+  float ribbon = smoothstep(.3, .92, .5 + .5 * sin(uv.y * 9. - uv.x * 5. + 1.3 * sin(uv.x * 4.)));
+  // Only the side facing the name sheds: nothing streaks across the face.
+  bool ember = grain.y > mix(.985, .86, ribbon) + .15 * smoothstep(.2, .56, uv.x);
+  if (surface.a < .05 || (!ember && loose < .005)) {
     gl_Position = vec4(2., 2., 2., 1.);
     gl_PointSize = 1.;
     return;
   }
 
-  // Most of the cloud clings to the shape. A smaller population peels
-  // away in sheets, drawn towards horizontal and vertical sampling planes.
-  bool horizontal = seed.z < .76;
-  vec2 p = horizontal ? uv : uv.yx;
-  float lane = floor(p.y * 8. + .5);
-  float side = sign(p.x - (horizontal ? .52 : .57));
-  float phase = lane * 4.13 + time * 3.5 + side * 1.3;
-  float jet = smoothstep(-.42, .84, sin(phase));
-  float flight = grain.z * loose * (1. - .53 * mono);
-  float pull = 1. - pow(1. - flight, 3.);
-  float crest = lane / 8. + .018 * cos(phase);
-  float drift = sin(p.y * 49. + time * 2. + 1.7 * sin(p.x * 25. - time));
-  p.x += side * flight * flight * (.052 + jet * (horizontal ? .34 : .21));
-  p.x += flight * (.025 * drift + .04 * (grain.x - .5));
-  float curl = sin(p.x * 21. - time * 3.) * .009 + sin(p.x * 63. + time) * .004;
-  p.y = mix(p.y, crest + curl, pull * (.12 + .88 * jet));
-  p.y += flight * (.012 * drift + (grain.y - .5) * (.069 - .056 * jet));
-  if (!horizontal) p = p.yx;
-  gl_Position = vec4(p * 2. - 1., .0, 1.);
-  // A few defocused grains fill in the bright filaments, without a blur
-  // over the whole frame or an additional render pass.
+  vec2 swirl = vec2(cos(phase + time * 2.), sin(phase * 1.6 - time * 1.5));
+  vec2 drift = (seed.xy - .5) * .048 + swirl * .013;
+  drift.x += slip * row * .17 - (.04 + .18 * stream) * pow(grain.x, 5.);
+  vec2 p = uv + drift * loose;
+
+  float energy = loose;
+  float travel = 0.;
+  float base = size * (.62 + .78 * seed.x);
   float soft = smoothstep(.8, .995, seed.x);
-  gl_PointSize = max(1., size * (.62 + .78 * seed.x + 3.3 * soft));
+  streak = vec3(1., 0., 2.);
+  if (ember) {
+    // The edge nearest the name goes first and the gust works inwards.
+    // Every grain has its own inertia, reach and lifetime.
+    float start = .03 + .2 * uv.x + .16 * (1. - ribbon) + .1 * seed.z;
+    float end = start + .42 + .38 * grain.z;
+    float age = clamp((wind - start) / (end - start), 0., 1.);
+    float reach = .13 + .5 * grain.x * grain.x + .1 * ribbon;
+    float lift = .1 + .16 * (grain.z - .5);
+    vec2 head = flight(age, reach, lift, phase);
+    vec2 tail = flight(max(0., age - .085), reach, lift, phase);
+    p += .5 * (head + tail);
+    travel = age;
+    // Stretch the sprite along what it covered in the last instant.
+    vec2 smear = (head - tail) * vec2(span, span * 1.25);
+    float trail = min(length(smear), 9. * size);
+    base *= 1.05 - .5 * age;
+    streak = vec3(trail > .001 ? normalize(smear) : vec2(-1., 0.), base / (base + trail));
+    float glint = smoothstep(0., .12, age) * (1. - smoothstep(.12, .45, age));
+    float flying = surface.a * (1.25 + 1.1 * glint) * (1. - smoothstep(.3 + .3 * seed.y, .96, age));
+    energy = mix(loose, flying * mix(1., .62, 1. - streak.z), smoothstep(0., .07, age));
+    gl_PointSize = max(1., base + trail);
+    soft = 0.;
+  } else {
+    gl_PointSize = max(1., base + size * 3.3 * soft);
+  }
+  gl_Position = vec4((frame.xy + p * frame.zw) * 2. - 1., 0., 1.);
+  kind = vec2(seed.z, soft);
 
   float luma = dot(surface.rgb, vec3(.29, .58, .13));
-  vec3 tint = mix(vec3(1., .44, .09), vec3(1., .95, .83), grain.x);
-  float glint = (.32 + 1.95 * pow(seed.y, 6.)) * (.86 + .54 * jet);
-  light = mix(tint * (.054 + 1.72 * luma), surface.rgb, .24) * loose * glint / (1. + 3.2 * soft);
-  light = mix(light, vec3(dot(light, vec3(.21, .39, .12))), mono);
+  // Grains cool towards amber as they are carried off.
+  vec3 tint = mix(vec3(1., .36, .06), vec3(1., .87, .63), grain.x * (1. - .7 * travel));
+  float sparkle = .46 + 2.45 * pow(seed.y, 6.);
+  light = tint * (.064 + 1.78 * luma) * energy * sparkle / (1. + 3.2 * soft);
 }
 `;
 
 const fragmentShader = `
 varying vec3 light;
+varying vec2 kind;
+varying vec3 streak;
 void main() {
-  vec2 p = gl_PointCoord * 2. - 1.;
-  float falloff = max(0., 1. - dot(p, p));
-  gl_FragColor = vec4(light, falloff * falloff);
+  vec2 p = vec2(gl_PointCoord.x, 1. - gl_PointCoord.y) * 2. - 1.;
+  if (streak.z <= 1.) {
+    // A grain in flight: bright at its leading end, thinning out behind.
+    vec2 q = vec2(dot(p, streak.xy), dot(p, vec2(-streak.y, streak.x)));
+    if (abs(q.y) > streak.z || abs(q.x) > 1.) discard;
+    gl_FragColor = vec4(light * mix(smoothstep(-1., .7, q.x), 1., streak.z * streak.z), .42);
+    return;
+  }
+  float shape = kind.y > .5 || kind.x > .62 ? step(abs(p.y), .22)
+    : kind.x > .3 ? step(p.x - p.y, .15)
+    : 1.;
+  if (shape < .5) discard;
+  gl_FragColor = vec4(light, .42);
 }`;
 
-export function createCloud() {
+export function createCloud(frame = new Vector4(0, 0, 1, 1)) {
   // gl_VertexID addresses the live render, not another copy of the model.
   const geometry = new BufferGeometry();
   const uniforms = {
     portrait: { value: null as Texture | null }, scatter: { value: 0 }, time: { value: 0 },
-    mono: { value: 0 }, slip: { value: 0 },
-    columns: { value: 0 }, size: { value: 1 },
+    frame: { value: frame }, slip: { value: 0 },
+    columns: { value: 0 }, size: { value: 1 }, wind: { value: 0 }, span: { value: 1 },
   };
   const material = new ShaderMaterial({
     vertexShader, fragmentShader, uniforms,
@@ -176,15 +197,16 @@ export function createCloud() {
       geometry.setDrawRange(0, columns * columns * 1.25);
       uniforms.columns.value = columns;
       uniforms.size.value = 1.28 * width / columns;
+      uniforms.span.value = width;
     },
-    update(portrait: Texture, time: number, { scatter, mono, slip }: IntroState) {
-      points.visible = scatter > 0;
+    update(portrait: Texture, time: number, { scatter, slip, wind }: IntroState) {
+      points.visible = scatter > 0 || (wind > 0 && wind < 1);
       if (!points.visible) return;
       uniforms.portrait.value = portrait;
       uniforms.time.value = time;
       uniforms.scatter.value = scatter;
-      uniforms.mono.value = mono;
       uniforms.slip.value = slip;
+      uniforms.wind.value = wind;
     },
     dispose() { geometry.dispose(); material.dispose(); },
   };

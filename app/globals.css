@@ -1,4 +1,5 @@
 @font-face{font-family:Geist;src:url('/fonts/geist-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url('/fonts/chakra-petch-700.woff2') format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Geist Mono';src:url('/fonts/geist-mono-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
 /* Brutalist: pure black, exposed grid lines, heavy uppercase type, one signal accent, no easing on UI. */
 :root{--bg:#000;--fg:#f2f2ee;--muted:#8a8a85;--line:#f2f2ee;--accent:#f2f2ee;--rule:2px;--mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;color-scheme:dark}
@@ -111,6 +112,19 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
   border-bottom: var(--rule) solid var(--line);
 }
 .hero-person, .hero-sentinel { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+/* "Fuga" perspective lines (components/HeroPerspective.tsx): over the
+   portrait, behind the copy, never interactive. */
+.hero-perspective { grid-area: 1 / 1; position: relative; width: 100%; height: 100%; pointer-events: none; }
+/* Scroll depth (components/HeroDepth.tsx): the copy leaves faster than the
+   page, the portrait and its overlays lag behind it. */
+@media (prefers-reduced-motion: no-preference) {
+  .identity-hero { overflow: clip; }
+  .hero-sentinel, .hero-perspective { transform: translate3d(0, calc(var(--depth, 0) * 24svh), 0); }
+  .hero-person {
+    transform: translate3d(0, calc(var(--depth, 0) * -12svh), 0);
+    opacity: calc(1 - var(--depth, 0) * 1.6);
+  }
+}
 .hero-person {
   align-self: center;
   z-index: 1;
@@ -159,11 +173,12 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 .work-link span { font-size: 20px; }
 .work-link:hover, .hero-profession a:hover { color: #ffb067; }
 /* The copy follows the portrait's intro clock (lib/sentinel-intro.ts):
-   glyphs switch on block by block while the channels register (0–1s),
-   drop signal during the correction (.68–.86s), the dot ignites with the
-   eyes at RECOGNITION (1.12s) and the rest arrives as the room comes up. */
+   glyphs switch on while the grains register. The dot ignites with the
+   eyes at RECOGNITION (1.12s) and the rest arrives in the wake. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.identity-hero[data-intro=pending] .hero-person > * { opacity: 0; }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .identity-hero[data-intro=pending] .hero-person > * { opacity: 0; }
+}
 .identity-hero[data-intro=play] .glyph { animation: hero-glyph 1.05s ease-in-out var(--d) both; }
 .identity-hero[data-intro=play] .hero-profession { animation: hero-glyph 1.2s ease-in-out both; }
 .identity-hero[data-intro=play] .hero-dot { animation: hero-ignite .62s cubic-bezier(.2,.8,.2,1) 1.06s both; }
@@ -228,3 +243,9 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 .enn-live-toolbar button{background:transparent;border:1px solid #363636;padding:8px 12px;font:inherit;text-transform:none;color:#a4a4a0}
 .enn-live-toolbar button[aria-pressed=true]{border-color:#92928d;color:#f2f2ee}
 @media(max-width:760px){.enn-live-stage{height:280px;aspect-ratio:auto}.enn-live-toolbar{margin:0 6vw 10px;gap:8px}.enn-live-toolbar button{padding:7px 10px}}
+
+/* Language switch (Portfolio.tsx switchLanguage): a short crossfade. */
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(.23, 1, .32, 1);
+}

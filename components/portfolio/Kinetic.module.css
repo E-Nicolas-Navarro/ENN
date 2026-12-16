@@ -14,8 +14,13 @@
   transform-origin: 0 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .viewer video { transition: transform 480ms var(--out, cubic-bezier(.2, .8, .2, 1)); }
+  .viewer video { transition: transform 480ms var(--out, cubic-bezier(.23, 1, .32, 1)); }
+  /* The caption changes with the pan, not before it. */
+  .note { animation: note-in 320ms var(--out, cubic-bezier(.23, 1, .32, 1)) both; }
 }
+
+.note { display: block; }
+@keyframes note-in { from { opacity: 0; transform: translateY(4px); } }
 .labels {
   position: absolute;
   inset: 0;

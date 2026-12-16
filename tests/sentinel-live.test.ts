@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import sharp from 'sharp';
-import { DoubleSide, Matrix4, Mesh, Raycaster, Vector3, Vector4 } from 'three';
+import { DoubleSide, Matrix4, Mesh, Raycaster, Texture, Vector3, Vector4 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createWorld } from 'nedo-web-sim';
 import { COLS, MAX_FOLD, RECOGNITION, ROWS, SENTINEL_BASE, SentinelMotion } from '../lib/sentinel-motion.ts';
 import { INTRO_END, SETTLED, introState } from '../lib/sentinel-intro.ts';
+import { createCloud } from '../lib/sentinel-cloud.ts';
+import { portraitCrop } from '../lib/hero-portrait.ts';
 import { glassPoint } from '../lib/sentinel-guides.ts';
 import { createPistons, createView } from '../lib/sentinel-kinematics.ts';
 import { addHood, physics } from '../lib/sentinel-nedo.ts';
@@ -22,21 +24,22 @@ const ticks = (rig: SentinelMotion, n: number, rate = 60) => {
 };
 
 test('the two registration moves end before the amber fragments settle', () => {
-  assert.equal(introState(0, 'boot').mono, 1);
-  assert.equal(introState(0, 'replay').mono, 0);
+  assert.equal(introState(0, 'boot').acquire, 1);
+  assert.equal(introState(0, 'replay').acquire, 0);
   for (const mode of ['boot', 'replay'] as const) {
     assert.ok(introState(.25, mode).slip > 0);
     assert.equal(introState(.62, mode).slip, 0);
     assert.ok(introState(.84, mode).slip > 0);
     assert.equal(introState(RECOGNITION, mode).slip, 0);
+    assert.equal(introState(RECOGNITION, mode).wind, 0);
     const amber = introState(RECOGNITION + .48, mode);
-    assert.ok(amber.mono === 0 && amber.scatter > .8 && amber.guides > 0);
+    assert.ok(amber.acquire === 0 && amber.scatter < .1 && amber.wind > 0 && amber.guides > 0);
   }
 });
 
 test('the portrait resolves from the optics outward, then restores the unmodified render', () => {
   assert.equal(introState(0, 'boot').scatter, 1);
-  assert.equal(introState(0, 'replay').dark, 0);
+  assert.equal(introState(0, 'replay').scatter, 0);
   for (const mode of ['boot', 'replay'] as const) {
     const focused = RECOGNITION + .18;
     let prev = introState(focused, mode);
@@ -44,14 +47,39 @@ test('the portrait resolves from the optics outward, then restores the unmodifie
     for (let t = focused; t < INTRO_END; t += 1 / 120) {
       const state = introState(t, mode);
       assert.ok(Object.values(state).every(Number.isFinite));
-      assert.ok(state.scatter <= state.dark && state.guides <= state.dark);
-      assert.ok(state.scatter <= prev.scatter && state.dark <= prev.dark && state.guides <= prev.guides);
+      assert.ok(state.scatter <= prev.scatter && state.guides <= prev.guides);
+      assert.ok(state.wind >= prev.wind && state.wind <= 1);
       prev = state;
     }
-    assert.ok(prev.dark < .001 && prev.guides === 0 && prev.scatter === 0);
+    assert.ok(prev.wind > .995 && prev.guides === 0 && prev.scatter === 0);
     assert.deepEqual(introState(INTRO_END, mode), SETTLED);
     assert.deepEqual(introState(60, mode), SETTLED);
   }
+});
+
+test('only the loose wake remains after assembly, and the last frame emits no points', () => {
+  const cloud = createCloud();
+  const sample = new Texture();
+  cloud.resize(1200);
+  for (const mode of ['boot', 'replay'] as const) {
+    for (const t of [0, RECOGNITION, 1.8, 2.6, INTRO_END, 60]) {
+      const state = introState(t, mode);
+      cloud.update(sample, t, state);
+      if (t >= 1.8) assert.equal(state.scatter, 0);
+      assert.equal(cloud.points.visible, t < INTRO_END && (mode === 'boot' || t > 0));
+    }
+  }
+  cloud.dispose();
+  sample.dispose();
+});
+
+test('portrait and guides keep their right-aligned 4:5 crop inside the wider particle stage', () => {
+  const wide = portraitCrop(1440, 800, 848, '52% 30%');
+  assert.deepEqual(wide, { x: 592, y: -78, w: 848, h: 1060 });
+  const tall = portraitCrop(390, 550, 390, '50% 24%');
+  assert.deepEqual(tall, { x: -25, y: 0, w: 440, h: 550 });
+  const narrow = portraitCrop(900, 900, 540, '52% 30%');
+  assert.equal(narrow.x + narrow.w * .52, 360 + 540 * .52);
 });
 
 test('the particle clock pauses, replays and stays in sync with the head at different frame rates', () => {

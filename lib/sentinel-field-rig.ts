@@ -100,7 +100,7 @@ export function createFieldRig(model: Object3D, pose: FieldPose) {
     for (const move of mechanisms) move(m);
     camera.quaternion.setFromEuler(angles.set(-m.orbitPitch.value, 1.48 * m.orbitYaw.value, 0)).invert();
     camera.position.copy(home).sub(centre).applyQuaternion(camera.quaternion).add(centre);
-    camera.zoom = 1 + .155 * m.push.value;
+    camera.zoom = (1 + .155 * m.push.value) * (1 + .09 * m.depth);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     project(primary, .075, .19684);

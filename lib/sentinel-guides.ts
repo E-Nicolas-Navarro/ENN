@@ -20,7 +20,7 @@ export function createGuides(canvas: HTMLCanvasElement, head: Mesh, vp: Matrix4,
   if (!main || !aux) return;
 
   // Match the WebGL projection in a logical 800 x 1000 portrait. Both
-  // canvases use the same object-fit, crop and feathered edge.
+  // canvases use the same object-fit, crop and aspect ratio.
   const screen = new Vector3();
   function project(point: Vector3, turn: Matrix3, push: number) {
     screen.copy(point).sub(pivot).applyMatrix3(turn).add(pivot).applyMatrix4(live);
@@ -41,7 +41,7 @@ export function createProjectedGuides(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   return (width: number, height: number, eye: Point, small: Point, push: number, intro: IntroState) => {
-    const { guides, lock, mono, slip } = intro;
+    const { guides, lock, acquire, slip } = intro;
     if (!guides) {
       // Release the backing store after the one-shot effect.
       if (canvas.width !== 1) canvas.width = canvas.height = 1;
@@ -75,7 +75,7 @@ export function createProjectedGuides(canvas: HTMLCanvasElement) {
     ctx.stroke();
     // Triangulate the lens mounts first. The blue fixes drop out when
     // the diaphragm catches, leaving the finer optical measurements.
-    if (mono > 0) {
+    if (acquire > 0) {
       const nodes = [
         [small.x - 47 - slip * 48, small.y + 23, 7],
         [eye.x + 48, top - 96, 11],
@@ -83,11 +83,11 @@ export function createProjectedGuides(canvas: HTMLCanvasElement) {
         [eye.x - 30, bottom + 43, 8],
         [edge + 23, base + 55, 5],
       ];
-      ctx.globalAlpha = guides * mono * .73;
+      ctx.globalAlpha = guides * acquire * .73;
       ctx.beginPath();
       for (const [x, y] of nodes) ctx.lineTo(x, y);
       ctx.stroke();
-      ctx.globalAlpha = guides * mono;
+      ctx.globalAlpha = guides * acquire;
       for (const [x, y, r] of nodes) {
         ctx.fillStyle = '#164aff';
         ctx.beginPath();
@@ -97,8 +97,8 @@ export function createProjectedGuides(canvas: HTMLCanvasElement) {
         ctx.fillText((x / 800).toFixed(4), x + 3, y - 1);
       }
     }
-    if (mono === 1) return;
-    const opacity = guides * (1 - mono);
+    if (acquire === 1) return;
+    const opacity = guides * (1 - acquire);
     ctx.globalAlpha = opacity * .38;
     ctx.beginPath();
     for (const x of [left, edge]) { ctx.moveTo(x, 0); ctx.lineTo(x, 1000); }

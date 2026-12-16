@@ -59,9 +59,9 @@ export function KineticBreakdown({ lang }: { lang: Language }) {
     <section className={styles.passes} aria-labelledby="kinetic-passes">
       <div className={styles.heading}>
         <h4 id="kinetic-passes">{es ? 'Pases de render' : 'Render passes'}</h4>
-        <p role="status">{all
+        <p role="status"><span key={pass} className={styles.note}>{all
           ? (es ? 'Los cuatro pases del mismo plano, sincronizados cuadro a cuadro.' : 'All four passes of the same shot, in sync frame by frame.')
-          : passes[pass][lang].note}</p>
+          : passes[pass][lang].note}</span></p>
       </div>
       <div className={styles.viewer}>
         <video src="/work/kinetic-passes.mp4" poster="/work/kinetic-passes.webp" style={{ transform }}

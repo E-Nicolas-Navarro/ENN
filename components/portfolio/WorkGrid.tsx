@@ -1,21 +1,21 @@
 'use client';
-import { ArrowUpRight, ArrowUp, ArrowDown } from 'lucide-react';
+import { ArrowUpRight, ArrowUp } from 'lucide-react';
 
 import Image from 'next/image';
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Frutal, Photo, TruckMatte, number, views } from './Frutal';
+import { Frutal, TruckMatte, number } from './Frutal';
 import sheet from './Catalog.module.css';
 import styles from './WorkGrid.module.css';
-import { jumpBy } from '@/lib/scroll';
+import { glideBy, jumpBy } from '@/lib/scroll';
 import { KineticBreakdown } from './Kinetic';
 
 type Language = 'en' | 'es';
 type Clip = { src: string; poster: string; label: string };
 type Still = { src: string; alt: string; credit?: string };
 type Work = { name: string; description: string; tag: string } & (
-  | { id: 'kinetic'; preview: ReactNode; video: Clip }
-  | { id: 'frutal'; preview: ReactNode; breakdown: string }
+  | { id: 'kinetic'; image: Still; video: Clip }
+  | { id: 'frutal'; image: Still; film: ReactNode }
   | {
       id: 'basement' | 'ship' | 'daylight' | 'until' | 'nextjs-conf' | 'bview';
       image: Still;
@@ -47,6 +47,32 @@ function ProjectImage({ image, thumbnail = false }: { image: Still; thumbnail?: 
   </span>;
 }
 
+// The row separators are the horizontal guides. Only the thumbnail column
+// needs a vertical pair, with space for the coordinates above/below the art.
+function Measure() {
+  return <span className={styles.measure} data-measure aria-hidden="true">
+    <i className={styles.readTL} /><i className={styles.readTR} /><i className={styles.readBR} />
+  </span>;
+}
+
+// The studio's name stands out wherever a description mentions it.
+function studio(text: string) {
+  return text.split(/(basement\.studio)/).map((part, i) => i % 2 ? <strong key={i}>{part}</strong> : part);
+}
+
+function measureRow(row: HTMLElement) {
+  const el = row.querySelector<HTMLElement>('[data-measure]');
+  if (!el || !el.offsetWidth) return;
+  const box = el.getBoundingClientRect();
+  const width = document.documentElement.clientWidth;
+  const height = document.documentElement.scrollHeight;
+  // Left edge as x, top and bottom edges as y — the same reads as the hero.
+  const [left, top, bottom] = el.querySelectorAll('i');
+  left.dataset.v = (box.left / width).toFixed(4);
+  top.dataset.v = ((box.top + window.scrollY) / height).toFixed(4);
+  bottom.dataset.v = ((box.bottom + window.scrollY) / height).toFixed(4);
+}
+
 function KineticFilm({ video, lang }: { video: Clip; lang: Language }) {
   const player = useRef<HTMLVideoElement>(null);
   const [scene, setScene] = useState(0);
@@ -76,7 +102,11 @@ function WorkDetail({ work, index, initialView, lang, close }: {
 }) {
   const [view, select] = useState(initialView);
   const es = lang === 'es';
-  if (work.id === 'frutal') return <Frutal index={view} select={select} lang={lang} onClose={close} />;
+  // The truck study under its title, then the short it was built for.
+  if (work.id === 'frutal') return <>
+    <Frutal index={view} select={select} lang={lang} onClose={close} />
+    <div className={styles.reel}>{work.film}</div>
+  </>;
   const article = 'article' in work ? work.article : null;
 
   return <section className={sheet.project} aria-labelledby="project-name">
@@ -131,16 +161,25 @@ export default function WorkGrid({ works, lang }: { works: Work[]; lang: Languag
     flushSync(() => setActive({ id, shot }));
     const bar = document.getElementById(`open-${id}`)!;
     bar.focus({ preventScroll: true });
-    jumpBy(bar.getBoundingClientRect().top);
+    // Keep the row under the pointer through the layout change, then glide
+    // it to the top while the sheet fades in below it: one gesture.
+    const here = Math.max(0, Math.min(origin.current.top, window.innerHeight - 60));
+    jumpBy(bar.getBoundingClientRect().top - here);
+    glideBy(here);
   }
 
   function close() {
+    const bar = active && document.getElementById(`open-${active.id}`);
+    const from = Math.max(0, bar ? bar.getBoundingClientRect().top : 0);
     flushSync(() => setActive(null));
     const source = document.getElementById(origin.current.id);
     if (!source) return;
     source.focus({ preventScroll: true });
+    // The sheet leaves at once; the row stays where it is, then glides back
+    // to where it was when it was opened.
     const top = Math.max(0, Math.min(origin.current.top, window.innerHeight - 60));
-    jumpBy(source.getBoundingClientRect().top - top);
+    jumpBy(source.getBoundingClientRect().top - from);
+    glideBy(from - top);
   }
 
   return <div className={styles.grid}>
@@ -149,39 +188,28 @@ export default function WorkGrid({ works, lang }: { works: Work[]; lang: Languag
       const expanded = active?.id === work.id;
       const panel = `work-${work.id}`;
       const title = `${es ? 'Ver proyecto' : 'View project'}: ${work.name}`;
-      return <article key={work.id} className={'preview' in work ? styles.feature : styles.listed}
+      return <article key={work.id} className={styles.listed}
         aria-label={work.name} onKeyDown={e => {
           if (expanded && !e.defaultPrevented && e.key === 'Escape') close();
         }}>
-        {!expanded && work.id === 'kinetic' && <button className={styles.preview} id="kinetic-video"
-          aria-label={title} aria-controls={panel} onClick={e => open(e, work.id)}>{work.preview}</button>}
-        {!expanded && work.id === 'frutal' && work.preview}
         <button className={styles.row} id={`open-${work.id}`} aria-expanded={expanded} aria-controls={panel}
           aria-label={expanded ? `${es ? 'Cerrar' : 'Close'}: ${work.name}` : title}
+          onPointerEnter={e => measureRow(e.currentTarget)} onFocus={e => measureRow(e.currentTarget)}
           onClick={e => expanded ? close() : open(e, work.id)}>
           {expanded ? <>
-            <span>{work.tag}</span>
+            <span>{work.name} — {work.tag}</span>
             <span className={styles.close}>{es ? 'Cerrar' : 'Close'} <b aria-hidden="true">×</b></span>
           </> : <>
-            <span className={styles.index}>{number(index)}</span>
-            {'image' in work && <ProjectImage image={work.image} thumbnail />}
+            <ProjectImage image={work.image} thumbnail />
+            <Measure />
             <span className={styles.name}><SlipName text={work.name} /> <b aria-hidden="true">+</b></span>
-            <span className={styles.description}>{work.description}</span>
+            <span className={styles.description}>
+              <span className={styles.index}>{index + 1}</span>
+              <span>{studio(work.description)}</span>
+            </span>
             <span className={styles.tag}>{work.tag}</span>
           </>}
         </button>
-        {!expanded && work.id === 'frutal' && <div className={styles.breakdown}>
-          <button className={styles.label} id="truck-study" aria-controls={panel} onClick={e => open(e, work.id)}>
-            {work.breakdown}<strong>{es ? 'Ver ficha interactiva' : 'Explore the truck'} <ArrowDown aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></strong>
-          </button>
-          <div className={styles.thumbs}>
-            {views.map((shot, i) => <button key={shot.file} id={shot.file} aria-controls={panel}
-              aria-label={`${title} — ${shot[lang].name}`} onClick={e => open(e, work.id, i)}>
-              <Photo index={i} lang={lang} size="thumbnail" />
-              <span className={styles.caption}>{shot[lang].name}</span>
-            </button>)}
-          </div>
-        </div>}
         <div id={panel} hidden={!expanded} className={`${sheet.theme} ${sheet.wrap} ${styles.inline}`}>
           {expanded && <WorkDetail work={work} index={index} initialView={active.shot} lang={lang} close={close} />}
         </div>

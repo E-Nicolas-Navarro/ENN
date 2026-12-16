@@ -27,10 +27,11 @@
 .stage[data-ready=true] { opacity: 1; transition: opacity .45s ease-out; }
 .stage:focus-visible { outline-offset: -4px; }
 .stage:disabled { cursor: default; }
-/* Keep the full spread interactive, including the dark side of the frame.
-   Hide the poster once live, so it cannot bleed through the feathered edge. */
-.cover { background: transparent; }
-.cover img, .cover .stage canvas {
+/* The WebGL stage spans the hero so loose grains can travel beyond the
+   portrait. The guide layer and still define the camera's crop. */
+.cover { background: var(--bg); }
+.cover .stage canvas:first-child { object-fit: fill; }
+.cover img, .cover .stage canvas + canvas {
   position: absolute;
   inset: 0 0 0 auto;
   /* Fit the hood and both piston seals on wide screens.
@@ -39,22 +40,20 @@
   max-width: 60%;
   aspect-ratio: 1.06;
   object-position: 52% 30%;
-  mask-image: linear-gradient(to right, transparent, #0001 6%, #0008 18%, #000e 30%, #000 39%);
 }
-/* Start in the same low light as the particles. A static preview (no script,
-   reduced motion or failed WebGL) keeps the original, fully lit render. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .cover:has(.stage) img { filter: grayscale(1) brightness(.42); }
+.cover .stage[data-ready=true] { transition: none; }
+.cover:has(.stage[data-ready=true]) img { visibility: hidden; }
+/* While the model loads the stage stays black. The still is only the
+   fallback: reduced motion, or no stage because WebGL failed. */
+@media (prefers-reduced-motion: no-preference) {
+  .cover:has(.stage) img { visibility: hidden; }
 }
-.cover .stage[data-ready=true] { transition-duration: .18s; }
-.cover:has(.stage[data-ready=true]) img { visibility: hidden; transition: visibility 0s .18s; }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  .cover img, .cover .stage canvas {
+  .cover img, .cover .stage canvas + canvas {
     width: 100%;
     max-width: none;
     aspect-ratio: auto;
     object-position: 50% 24%;
-    mask-image: linear-gradient(to bottom, #000 56%, #000a 72%, #0003 85%, transparent);
   }
 }
 .controls {

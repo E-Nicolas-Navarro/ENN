@@ -455,7 +455,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     uniforms: {
       bloomBase: { value: null }, bloomGlow: { value: null },
       bloomStrength: { value: .35 }, bloomClamp: { value: .2 },
-      dark: { value: 0 }, scatter: { value: 0 }, mono: { value: 0 }, slip: { value: 0 }, rows: { value: 0 },
+      scatter: { value: 0 },
     },
   });
   const bloomQuad = new Mesh(new PlaneGeometry(2, 2), bloomMaterial);
@@ -581,7 +581,6 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     const size = renderSize(width, width * 1.25, window.devicePixelRatio);
     renderer.setSize(size.width, size.height, false);
     cloud.resize(size.width);
-    compositeMaterial.uniforms.rows.value = Math.min(296, .32 * size.height);
     const w = Math.max(1, Math.ceil(size.width / 2)), h = Math.max(1, Math.ceil(size.height / 2));
     if (!baseTarget || baseTarget.width !== size.width || baseTarget.height !== size.height) {
       baseTarget?.dispose(); glowTarget?.dispose(); blurTarget?.dispose();
@@ -634,9 +633,6 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
       renderer.setRenderTarget(null);
       renderer.clear(true, true, false);
       cloud.update(baseTarget.texture, motion.greetingAge, intro);
-      compositeMaterial.uniforms.mono.value = intro.mono;
-      compositeMaterial.uniforms.slip.value = intro.slip;
-      compositeMaterial.uniforms.dark.value = intro.dark;
       compositeMaterial.uniforms.scatter.value = intro.scatter;
       compositeMaterial.uniforms.bloomBase.value = baseTarget.texture;
       compositeMaterial.uniforms.bloomGlow.value = glowTarget.texture;

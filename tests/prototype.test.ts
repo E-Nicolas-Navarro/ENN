@@ -146,7 +146,9 @@ test('Sentinel fills the hero without the study toolbar and the experiment stays
   assert.ok(experiment.includes("dynamic(() => import('./KnifeStage')"));
   assert.ok(experiment.includes('if (!entry.isIntersecting) setActive(false)'));
   // Existing project/media content must survive this targeted hero change.
-  for(const name of ['FeatureVideo','YouTubeLite','gridWorks']) assert.ok(portfolio.includes(name));
+  for(const name of ['YouTubeLite','gridWorks']) assert.ok(portfolio.includes(name));
+  // Kinetic's film now lives inside its open project, like every other work.
+  assert.ok(fs.readFileSync('components/portfolio/WorkGrid.tsx','utf8').includes('<KineticFilm'));
   const works=fs.readFileSync('components/portfolio/works.ts','utf8');
   for(const name of ['Kinetic Rush','Destino Frutal','basement.studio','Vercel Ship 2025','Until','Daylight','Next.js Conf']) assert.ok(works.includes(`name: '${name}'`));
 });

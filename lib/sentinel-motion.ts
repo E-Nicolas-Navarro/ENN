@@ -67,6 +67,8 @@ export class Hood {
 }
 
 export class SentinelMotion {
+  /** Scroll depth of the hero (lib/hero-depth.ts): a slow camera push. */
+  depth = 0;
   readonly hood = new Hood();
   readonly yaw = new Servo();
   readonly pitch = new Servo();

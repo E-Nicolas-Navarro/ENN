@@ -32,7 +32,7 @@ export function SentinelStage({ rig, lang, hero = false }: Props & { hero?: bool
     const bounds = event.currentTarget.getBoundingClientRect();
     // The portrait sits on the right of a wider interactive spread. Aim
     // straight ahead over the lens, but keep tracking all the way to the title.
-    const middle = bounds.right - (canvas.current?.clientWidth ?? bounds.width) / 2;
+    const middle = bounds.right - (rig.guides.current?.clientWidth ?? canvas.current?.clientWidth ?? bounds.width) / 2;
     const dx = event.clientX - middle;
     const x = dx / (dx < 0 ? middle - bounds.left : bounds.right - middle);
     const y = 1 - 2 * (event.clientY - bounds.top) / bounds.height;

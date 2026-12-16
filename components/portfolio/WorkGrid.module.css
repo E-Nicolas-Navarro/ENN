@@ -2,10 +2,15 @@
   --mono: 'Geist Mono', ui-monospace, monospace;
   --signal: #ffac5e;
   --stroke: var(--rule) solid var(--line);
-  border-bottom: var(--stroke);
+  --hud: #fff5ea;
+  --inset: min(3vw, 48px);
+  --rest: 1px solid rgb(242 242 238 / .22);
+  --active: rgb(255 245 234 / .52);
 }
 .feature { border: var(--stroke); margin-bottom: 56px; }
-.listed { border-top: var(--stroke); }
+/* One shared boundary per pair of projects, including on hover. */
+.listed { border-top: var(--rest); }
+.listed:last-child { border-bottom: var(--rest); }
 .preview, .row, .breakdown button {
   width: 100%;
   padding: 0;
@@ -39,9 +44,12 @@
 }
 .feature .row { min-height: 96px; }
 .listed .row[aria-expanded=false] {
-  grid-template-columns: min(4vw, 72px) min(16vw, 256px) 1.12fr 1fr 154px;
+  grid-template-columns: min(16vw, 256px) 1.12fr 1fr 154px;
   column-gap: min(2vw, 32px);
-  padding-block: 16px;
+  position: relative;
+  padding-block: 20px;
+  /* Breathing room before the thumbnail, where the index column used to be. */
+  padding-left: var(--inset);
 }
 .still {
   display: block;
@@ -55,8 +63,30 @@
   outline: 1px solid #ffffff24;
   outline-offset: -1px;
 }
-.index { font-size: 14px; padding-left: 4px; }
-.feature .index { padding-left: 18px; }
+.row .still img { outline: none; }
+/* Project number: a 16px chip with registration corners, beside the text. */
+.index {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  background: rgb(255 255 255 / .2);
+  color: #fff;
+  font: 500 10px/1.1 Geist, sans-serif;
+}
+.index::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  --c: rgb(217 217 217 / .2);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 2px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 2px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 2px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 2px 2px no-repeat;
+}
 .name {
   padding: 18px 20px 18px 0;
   font: 800 clamp(26px,3vw,46px)/.98 Geist, sans-serif;
@@ -69,12 +99,16 @@
 .listed .name, .listed .description { padding: 0; }
 .row b { color: var(--signal); font-weight: 400; }
 .description {
-  font: 400 13px/1.6 var(--mono);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  font: 500 12px/1.1 var(--tech, 'Chakra Petch', monospace);
   text-transform: none;
-  color: #aaa;
+  color: #fff;
   padding: 18px 24px 18px 0;
   max-width: 428px;
 }
+.description strong { font-weight: 700; }
 .tag { justify-self: end; border: 1px solid currentColor; font-size: 11px; padding: 5px 9px; margin-right: 4px; }
 .feature .tag { margin-right: 18px; }
 .row[aria-expanded=true] {
@@ -114,10 +148,9 @@
   font: 500 10px/1 var(--mono);
   text-transform: uppercase;
 }
-@media (hover: hover) {
-  .row:hover .name, .label:hover strong, .thumbs button:hover, .row:hover .close { color: var(--signal); }
-  .listed .row[aria-expanded=false]:hover { background: var(--fg); color: var(--bg); }
-  .listed .row:hover :is(.description, .name, .name b) { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .grid:not(:has(.row:focus-visible)) .row:hover .name,
+  .label:hover strong, .thumbs button:hover, .row:hover .close { color: var(--signal); }
 }
 
 /* Project names register like Sentinel's 3D intro; the + ignites like its eyes. */
@@ -131,15 +164,10 @@
   /* Six equal horizontal slices of the line box. */
   clip-path: inset(calc(var(--i) * 100% / 6) 0 calc((5 - var(--i)) * 100% / 6) 0);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .row:focus-visible .slipBase { animation: slip-hide .56s linear both; }
-  .row:focus-visible .band { animation: slip-register .56s both; }
-  .row:focus-visible .name b { animation: name-ignite .62s cubic-bezier(.2,.8,.2,1) .34s both; }
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .row:hover .slipBase { animation: slip-hide .56s linear both; }
-  .row:hover .band { animation: slip-register .56s both; }
-  .row:hover .name b { animation: name-ignite .62s cubic-bezier(.2,.8,.2,1) .34s both; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .grid:not(:has(.row:focus-visible)) .row:hover .slipBase { animation: slip-hide .56s linear both; }
+  .grid:not(:has(.row:focus-visible)) .row:hover .band { animation: slip-register .56s both; }
+  .grid:not(:has(.row:focus-visible)) .row:hover .name b { animation: name-ignite .62s cubic-bezier(.2,.8,.2,1) .34s both; }
 }
 @keyframes slip-hide {
   from, 99% { opacity: 0; }
@@ -168,6 +196,8 @@
 .role p { max-width: 26ch; color: var(--secondary); }
 .film { grid-area: 2 / 4 / 3 / -1; }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 1600/676; }
+/* Destino Frutal's short, under the truck study, on the sheet's margins. */
+.reel { margin: 0 var(--margin) clamp(40px, 6vw, 96px); }
 .artwork { grid-area: 2 / 1 / 3 / 8; margin: 0; }
 .artwork figcaption {
   display: flex;
@@ -189,22 +219,37 @@
 .context, .process { max-width: 62ch; font-size: clamp(16px, 1.2vw, 19px); color: var(--secondary); }
 .inline .end { margin-top: clamp(40px, 6vw, 96px); }
 .end button { margin-left: auto; }
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(-12px); }
-  to { opacity: 1; transform: none; }
+/* Opening a project: the sheet unfolds down from its bar like a drawer,
+   while its content rises into place. One gesture: same curve, same
+   duration, together with the row's glide (lib/scroll.ts glideBy).
+   The curtain only needs to cover the first screen; it fills backwards
+   only, so nothing stays clipped once it ends. Closing stays instant. */
+@keyframes unfold {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 max(0px, calc(100% - 100svh)) 0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(32px); }
+}
+@keyframes appear {
+  from { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .inline:not([hidden]) { animation: reveal 320ms var(--out); }
+  .inline:not([hidden]) { animation: unfold 520ms cubic-bezier(.32, .72, 0, 1) backwards; }
+  .inline:not([hidden]) > * { animation: rise 520ms cubic-bezier(.32, .72, 0, 1) backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inline:not([hidden]) { animation: appear 200ms ease-out backwards; }
 }
 @media (min-width: 832px) and (max-width: 1024px) {
   .listed .inline { --title: 8.6vw; }
 }
 @media (min-width: 661px) and (max-width: 1080px) {
   .listed .row[aria-expanded=false] {
-    grid-template-columns: 32px 25vw 1fr;
+    grid-template-columns: 25vw 1fr;
     row-gap: 8px;
   }
-  .listed .index, .listed .still { grid-row: 1 / 3; }
+  .listed .still { grid-row: 1 / 3; }
   .listed .name { align-self: end; }
   .listed .description { align-self: start; max-width: 58ch; }
   .listed .tag { display: none; }
@@ -239,4 +284,58 @@
   .name, .listed .name { font-size: clamp(24px, 7.1vw, 34px); display: flex; justify-content: space-between; }
   .thumbs button { aspect-ratio: 4/3; }
   .caption { bottom: 7px; left: 8px; }
+}
+
+/* Use the actual first grid track, including the two gutters. The rails
+   stop at the row boundaries; the coordinates never sit on a hairline. */
+.measure { display: none; }
+@media (min-width: 661px) {
+  .measure {
+    display: block;
+    position: absolute;
+    grid-column: 1 / 2;
+    inset: 0 -1px;
+    border-inline: 1px solid var(--active);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .measure::before, .measure::after {
+    content: '';
+    position: absolute;
+    inset-inline: -2px;
+    height: 3px;
+    background: linear-gradient(to right, var(--hud) 3px, transparent 3px calc(100% - 3px), var(--hud) 0);
+  }
+  .measure::before { top: -2px; }
+  .measure::after { bottom: -2px; }
+  .measure i {
+    position: absolute;
+    font: 500 10px/1 var(--mono);
+    color: var(--hud);
+  }
+  .measure i::after { content: attr(data-v); }
+  .readTL { left: 6px; top: 5px; }
+  .readTR { right: 6px; top: 5px; }
+  .readBR { right: 6px; bottom: 5px; }
+
+  .row:focus-visible .measure { opacity: 1; }
+  .grid .row[aria-expanded=false]:focus-visible { outline: none; }
+  .row:focus-visible .name { outline: 2px solid var(--signal); outline-offset: 3px; }
+  .listed:has(> .row[aria-expanded=false]:focus-visible) { border-color: var(--active); }
+  .listed:has(> .row[aria-expanded=false]:focus-visible) + .listed { border-top-color: var(--active); }
+}
+
+@media (min-width: 661px) and (hover: hover) and (pointer: fine) {
+  /* Only one measurement at a time. A keyboard selection takes priority
+     over a parked mouse; leaving a row clears its marks immediately. */
+  .grid:not(:has(.row:focus-visible)) .row:hover .measure {
+    opacity: 1;
+    transition: opacity 150ms ease;
+  }
+  .grid:not(:has(.row:focus-visible)) .listed:has(> .row[aria-expanded=false]:hover) {
+    border-color: var(--active);
+  }
+  .grid:not(:has(.row:focus-visible)) .listed:has(> .row[aria-expanded=false]:hover) + .listed {
+    border-top-color: var(--active);
+  }
 }
