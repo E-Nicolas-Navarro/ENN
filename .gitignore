@@ -11,5 +11,10 @@ assets/Google Flow*/
 assets/Google Flow*.html
 # Empty local tool folders
 .aws/
-.agents/
+# Skills live in .agents/skills (linked from .claude/skills); keep only that.
+.agents/*
+!.agents/skills/
 .codex/
+
+# Local Paseo config
+paseo.json
