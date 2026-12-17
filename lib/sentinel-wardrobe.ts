@@ -124,7 +124,7 @@ const fragmentShader = /* glsl */ `
       occlusion *= 1. - .95 * inside;
     #endif
     light *= occlusion * (.68 + .32*ao);
-    gl_FragColor = fieldColor(vec4(tone(light), 1.), false);
+    gl_FragColor = fieldColor(vec4(tone(light), 1.), false, edge * edge * edge * edge);
   }
 `;
 

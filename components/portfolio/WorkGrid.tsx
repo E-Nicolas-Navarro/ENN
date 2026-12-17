@@ -10,7 +10,6 @@ import styles from './WorkGrid.module.css';
 import { glideBy, jumpBy } from '@/lib/scroll';
 import { KineticBreakdown } from './Kinetic';
 
-type Language = 'en' | 'es';
 type Clip = { src: string; poster: string; label: string };
 type Still = { src: string; alt: string; credit?: string };
 type Work = { name: string; description: string; tag: string } & (
@@ -73,10 +72,10 @@ function measureRow(row: HTMLElement) {
   bottom.dataset.v = ((box.bottom + window.scrollY) / height).toFixed(4);
 }
 
-function KineticFilm({ video, lang }: { video: Clip; lang: Language }) {
+function KineticFilm({ video }: { video: Clip }) {
   const player = useRef<HTMLVideoElement>(null);
   const [scene, setScene] = useState(0);
-  const names = lang === 'es' ? ['Laboratorio', 'Pasillo', 'Calle'] : ['Lab', 'Corridor', 'Street'];
+  const names = ['Lab', 'Corridor', 'Street'];
   // Inspection points in the five-second, 24 fps local cut.
   const frames = [18, 67, 110];
 
@@ -87,7 +86,7 @@ function KineticFilm({ video, lang }: { video: Clip; lang: Language }) {
         const time = e.currentTarget.currentTime;
         setScene(time < 1.8 ? 0 : time < 3.5 ? 1 : 2);
       }} />
-    <div className={sheet.ruler} role="group" aria-label={lang === 'es' ? 'Ver fotograma' : 'Inspect frame'}>
+    <div className={sheet.ruler} role="group" aria-label="Inspect frame">
       {names.map((name, i) => <button key={name} aria-pressed={scene === i} onClick={() => {
         if (!player.current) return;
         player.current.pause();
@@ -97,14 +96,19 @@ function KineticFilm({ video, lang }: { video: Clip; lang: Language }) {
   </div>;
 }
 
-function WorkDetail({ work, index, initialView, lang, close }: {
-  work: Work; index: number; initialView: number; lang: Language; close: () => void;
+function WorkDetail({ work, index, initialView, close }: {
+  work: Work; index: number; initialView: number; close: () => void;
 }) {
   const [view, select] = useState(initialView);
-  const es = lang === 'es';
-  // The truck study under its title, then the short it was built for.
+  // The truck study under its title, its turntable, then the short it was built for.
   if (work.id === 'frutal') return <>
-    <Frutal index={view} select={select} lang={lang} onClose={close} />
+    <Frutal index={view} select={select} onClose={close} />
+    <figure className={styles.reel}>
+      <video src="/work/frutal-truck-turntable.mp4" poster="/work/frutal-truck-turntable.jpg"
+        aria-label="The truck turns on a black stage: gray clay model, UV checker, final materials, then the cab interior."
+        controls playsInline muted loop width="1440" height="812" preload="metadata" />
+      <figcaption>Truck turntable: clay, UV layout, final materials and cab interior.</figcaption>
+    </figure>
     <div className={styles.reel}>{work.film}</div>
   </>;
   const article = 'article' in work ? work.article : null;
@@ -114,17 +118,17 @@ function WorkDetail({ work, index, initialView, lang, close }: {
     <h3 className={sheet.title} id="project-name">{work.name}</h3>
     {work.id === 'kinetic' ? <>
       <div className={styles.role}>
-        <h4>{es ? 'Entorno y luz' : 'Environment and lighting'}</h4>
+        <h4>Environment and lighting</h4>
         <p>{work.description}</p>
       </div>
-      <KineticFilm video={work.video} lang={lang} />
-      <KineticBreakdown lang={lang} />
+      <KineticFilm video={work.video} />
+      <KineticBreakdown />
     </> : <>
       <figure className={styles.artwork}>
         <ProjectImage image={work.image} />
         <figcaption>
           <span>{work.article.title}</span>
-          <span>{es ? 'Imagen' : 'Image'}: {work.image.credit ?? 'basement.studio'}</span>
+          <span>Image: {work.image.credit ?? 'basement.studio'}</span>
         </figcaption>
       </figure>
       <div className={styles.story}>
@@ -135,23 +139,22 @@ function WorkDetail({ work, index, initialView, lang, close }: {
     </>}
     <footer className={`${sheet.credit} ${styles.end}`}>
       {work.id === 'kinetic' && <a href="https://kineticrush.createwithclint.com/" target="_blank" rel="noreferrer">
-        {es ? 'Ver el desafío' : 'View challenge'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
+        View challenge <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
       </a>}
       {work.id === 'basement' && <a href="https://basement.studio/" target="_blank" rel="noreferrer">
-        {es ? 'Visitar el sitio' : 'Visit website'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
+        Visit website <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
       </a>}
       {article && <a href={article.url} target="_blank" rel="noreferrer">
-        {article.label ?? (es ? 'Leer la nota del equipo' : 'Read the team’s article')} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
+        {article.label ?? 'Read the team’s article'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
       </a>}
-      <button className={sheet.action} onClick={close}>{es ? 'Volver a proyectos' : 'Back to work'} <ArrowUp aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
+      <button className={sheet.action} onClick={close}>Back to work <ArrowUp aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
     </footer>
   </section>;
 }
 
-export default function WorkGrid({ works, lang }: { works: Work[]; lang: Language }) {
+export default function WorkGrid({ works }: { works: Work[] }) {
   const [active, setActive] = useState<{ id: Work['id']; shot: number } | null>(null);
   const origin = useRef({ id: '', top: 0 });
-  const es = lang === 'es';
 
   function open(e: MouseEvent<HTMLButtonElement>, id: Work['id'], shot = 0) {
     const source = e.currentTarget;
@@ -187,18 +190,18 @@ export default function WorkGrid({ works, lang }: { works: Work[]; lang: Languag
     {works.map((work, index) => {
       const expanded = active?.id === work.id;
       const panel = `work-${work.id}`;
-      const title = `${es ? 'Ver proyecto' : 'View project'}: ${work.name}`;
+      const title = `View project: ${work.name}`;
       return <article key={work.id} className={styles.listed}
         aria-label={work.name} onKeyDown={e => {
           if (expanded && !e.defaultPrevented && e.key === 'Escape') close();
         }}>
         <button className={styles.row} id={`open-${work.id}`} aria-expanded={expanded} aria-controls={panel}
-          aria-label={expanded ? `${es ? 'Cerrar' : 'Close'}: ${work.name}` : title}
+          aria-label={expanded ? `Close: ${work.name}` : title}
           onPointerEnter={e => measureRow(e.currentTarget)} onFocus={e => measureRow(e.currentTarget)}
           onClick={e => expanded ? close() : open(e, work.id)}>
           {expanded ? <>
             <span>{work.name} — {work.tag}</span>
-            <span className={styles.close}>{es ? 'Cerrar' : 'Close'} <b aria-hidden="true">×</b></span>
+            <span className={styles.close}>Close <b aria-hidden="true">×</b></span>
           </> : <>
             <ProjectImage image={work.image} thumbnail />
             <Measure />
@@ -211,7 +214,7 @@ export default function WorkGrid({ works, lang }: { works: Work[]; lang: Languag
           </>}
         </button>
         <div id={panel} hidden={!expanded} className={`${sheet.theme} ${sheet.wrap} ${styles.inline}`}>
-          {expanded && <WorkDetail work={work} index={index} initialView={active.shot} lang={lang} close={close} />}
+          {expanded && <WorkDetail work={work} index={index} initialView={active.shot} close={close} />}
         </div>
       </article>;
     })}

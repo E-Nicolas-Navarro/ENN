@@ -2,7 +2,7 @@
 from pathlib import Path
 import bpy
 
-output = Path(__file__).resolve().parents[1] / 'public/models/knife.glb'
+output = Path(__file__).resolve().parents[1] / 'assets/models/knife.glb'
 if bpy.context.object and bpy.context.object.mode != 'OBJECT':
     bpy.ops.object.mode_set(mode='OBJECT')
 bpy.ops.object.select_all(action='DESELECT')

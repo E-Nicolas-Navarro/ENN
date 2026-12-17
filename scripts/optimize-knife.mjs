@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import sharp from 'sharp';
 const low = process.argv.includes('--low');
 const size = low ? 1024 : 2048;
-const input = await fs.readFile(new URL('../public/models/knife.glb', import.meta.url));
+const input = await fs.readFile(new URL('../assets/models/knife.glb', import.meta.url));
 const jsonLength = input.readUInt32LE(12);
 const gltf = JSON.parse(input.subarray(20, 20 + jsonLength).toString());
 const binary = input.subarray(28 + jsonLength);

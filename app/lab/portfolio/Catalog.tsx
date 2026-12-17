@@ -14,7 +14,7 @@ function route(): Page {
 }
 
 function Profile() {
-  const bio = profile.es;
+  const bio = profile;
   return <section className={styles.profile}>
     <img src="/studies/sentinel/e/e-open.webp" width="1280" height="1600" alt="Despiece de la cabeza de Sentinel durante el estudio de las placas." />
     <h1 className={styles.statement} tabIndex={-1}>{bio.headline} Si falta una herramienta, la creo.</h1>
@@ -93,13 +93,13 @@ export default function Catalog() {
               <Photo index={index} size="preview" />
             </a>
             <div className={styles.ruler} role="group" aria-label="Previsualizar una toma">
-              {views.map((shot, i) => <button key={shot.file} aria-label={shot.es.name} aria-pressed={i === index}
+              {views.map((shot, i) => <button key={shot.file} aria-label={shot.name} aria-pressed={i === index}
                 onPointerEnter={e => { if (e.pointerType === 'mouse') select(i); }}
                 onClick={() => select(i)} onFocus={() => select(i)}>{number(i)}</button>)}
             </div>
           </div>
           <div className={styles.entry}>
-            <h1>Destino Frutal</h1><span>{views[index].es.name}</span><time>2024</time>
+            <h1>Destino Frutal</h1><span>{views[index].name}</span><time>2024</time>
             <a ref={open} className={styles.action} href="#obra">Ver proyecto <span aria-hidden="true"><ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span></a>
           </div>
         </section>}

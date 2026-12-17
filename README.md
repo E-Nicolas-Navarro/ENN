@@ -25,25 +25,12 @@ The home page opens on the V5 field portrait. Move the pointer or use the arrow 
 
 The default Three.js/WebGL2 rig does not require WebGPU. Reduced motion starts paused; a still is available without WebGL2. NeDO loads separately and needs WebGPU. See [V5 controls, checks and export](assets/sentinel-study/v5/README.md) and the [earlier V4 study and cloth credits](assets/sentinel-study/v4/README.md).
 
-## ENN identity (alternate hero)
-
-Selecting ENN renders the original Cut logo directly through **vgpu/WebGPU**, not Three.js: one joined geometry, 604 triangles, ~43 KB vertex stream, one pass, one draw, no texture maps or PMREM. Custom WGSL provides analytic studio-metal reflections, a brief light reveal, pointer-responsive orientation/light, and Chrome/Graphite controls. The previous Blender render is retained only as a loading/unsupported-device fallback.
-
-- `lib/enn-scene.ts`: bounded vgpu surface, lifecycle, camera and interaction.
-- `lib/enn-shader.ts`: custom WGSL, prepared as ShaderSource v2 through @vgpu/wgsl.
-- `components/ENNHero.tsx`: visibility-driven mounting, bilingual material switches and explicit fallback status.
-- Source: `assets/enn-hero.blend`; export with `blender -b --factory-startup --python scripts/export-enn-geometry.py`.
-- Fallback render: `scripts/render-enn-hero.py`, then `node scripts/optimize-enn-hero.mjs`.
-- Hero releases its device out of view; it shares the GPU lifecycle queue with the optional knife experiment to avoid simultaneous contexts. Rendering stops at rest and in background tabs. Reduced motion skips the intro and cursor response.
-- `components/KnifeExperiment.tsx`: separate section after selected work, loads the knife only on Explore in 3D. Closing or scrolling away unmounts/disposes it.
-
-This does not claim that the earlier Vulkan driver/runtime error is solved. The shader bindings and pipeline are tested through vgpu's mock backend; native browser rendering and visual approval remain to be checked on the actual device.
-
 ## 3D experiment
 
-- `public/models/knife.glb`: original full-resolution export, left unchanged.
+- `components/KnifeExperiment.tsx`: separate section after selected work, loads the knife only on Explore in 3D. Closing or scrolling away unmounts/disposes it.
+- `assets/models/knife.glb`: original full-resolution export, left unchanged.
 - `public/models/knife-web.glb`: preserved 2K variant, approximately 3.43 MB.
-- `public/models/knife-low.glb`: active 1K variant, approximately 1.4 MB. PNG normals, JPEG base color and packed metallic/roughness. No Draco/KTX2 yet. Generate with `node scripts/optimize-knife.mjs --low`.
+- `public/models/knife-low.glb`: active 1K variant, approximately 2.7 MB. Its three maps are KTX2 UASTC with mip chains (converted in B-View, optimize tab: ktx2, UASTC, mipmaps), so they stay compressed in GPU memory. `node scripts/optimize-knife.mjs --low` rebuilds the PNG/JPEG intermediate; run it through B-View again afterwards. The transcoder lives in `public/basis/`.
 - `public/models/knife-poster.png`: transparent render from the web asset, visible while loading and on devices where neither WebGPU nor WebGL2 can start.
 - `npm run assets:optimize` rebuilds the web GLB from the master.
 - `blender -b --factory-startup --python scripts/render-knife-poster.py` rebuilds the poster.

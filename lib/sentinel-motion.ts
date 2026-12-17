@@ -6,6 +6,8 @@ export const SENTINEL_FIELD = '/studies/sentinel/v6/';
 // on touch screens and high refresh rate displays, never catch up a hidden tab.
 const STEP = 1 / 120;
 const FOCUS_HOLD = .86;
+// Seconds into each ten-second idle cycle at which the lenses refocus.
+const REFOCUS = [.8, 5.6];
 const IRIS_CATCH = .30;
 export const RECOGNITION = 1.12;
 const LIGHT_START = .25, LIGHT_END = 2.45;
@@ -178,6 +180,10 @@ export class SentinelMotion {
         x += (.55 * side - x) * look;
         y += (.22 * side - y) * look;
         roll = -.052 * side * look;
+        // Halfway to the next look, the lenses hunt a little and re-acquire.
+        const hunt = ease(phase, REFOCUS[1] - .12, REFOCUS[1]) - ease(phase, REFOCUS[1] + .5, REFOCUS[1] + 1.3);
+        x += .11 * side * hunt;
+        y -= .07 * hunt;
       }
     }
 
@@ -203,8 +209,15 @@ export class SentinelMotion {
     // The optical catch and the vents are visible without a click. Reserve
     // the camera push for deliberate inspection, and never double-trigger.
     const manual = t < this.focusUntil;
-    const remaining = age >= RECOGNITION && this.focusUntil <= this.greetingAt
+    let remaining = age >= RECOGNITION && this.focusUntil <= this.greetingAt
       ? RECOGNITION + FOCUS_HOLD - age : this.focusUntil - t;
+    // Left alone, the optics refocus by themselves: once as the head lands
+    // on each look, and once more in the stillness between two looks.
+    const quiet = Number.isFinite(age) ? t - Math.max(this.greetingAt, this.lastInput) - 7 : 0;
+    if (quiet > 0) {
+      const phase = quiet % 10;
+      for (const start of REFOCUS) remaining = Math.max(remaining, phase >= start ? start + FOCUS_HOLD - phase : 0);
+    }
     const focusing = remaining > 0;
     this.focus.step(focusing ? 1 : 0, focusing ? 19 : 8);
     this.push.step(manual ? 1 : 0, manual ? 19 : 8);

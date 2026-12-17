@@ -38,7 +38,7 @@ const fragmentShader = /* glsl */ `
 
   #ifdef FIELD
     ${coatFragment}
-    uniform float ignite, focus;
+    uniform float ignite, focus, clock;
     uniform vec2 gaze;
     uniform sampler2D canopy;
     uniform mat4 sunVP;
@@ -84,7 +84,8 @@ const fragmentShader = /* glsl */ `
     float small = smoothstep(181.,191.,stock.z) * exp(-length(axis+vec2(150.,0.))*.19);
     vec3 amber = vec3(1.,.247,.018);
     #ifdef FIELD
-      amber *= ignite * (1. + .95 * focus);
+      // The lenses idle on the same slow breath as the aura.
+      amber *= ignite * (1. + .95 * focus) * (.86 + .14 * sin(clock * 1.3 - .6));
     #endif
     if (optical) {
       float key = strip(ray,sun,vec2(.121,.376),.038);
@@ -135,7 +136,13 @@ const fragmentShader = /* glsl */ `
         float sunlit = daylight(world);
         vec3 bounce = mix(vec3(.23,.25,.31), vec3(1.18,1.058,.985), sunlit);
         light *= mix(.264, 1., open) * bounce;
-        light += radiance * vec3(.91,.32,.095) * ignite;
+        // Status lights: each group breathes out of step with its neighbours
+        // and now and then one drops out for a few frames, like a relay.
+        float group = floor(world.y * 31.) * 7. + floor(world.x * 19.);
+        float key = fract(sin(group * 12.9898) * 43758.5453);
+        float idle = .74 + .26 * sin(clock * (1.1 + 1.3 * key) + 6.283 * key);
+        float drop = step(.955, fract(key * 7.31 + clock * .17)) * step(.45, fract(clock * 7.));
+        light += radiance * vec3(.91,.32,.095) * ignite * idle * (1. - .8 * drop);
         light += amber * (survey*.71 + small*.181) * max(.37,ao);
       #else
         if (!clay) {
@@ -161,7 +168,7 @@ const fragmentShader = /* glsl */ `
       gl_FragColor = vec4(tone(light),1.);
     }
     #ifdef FIELD
-      gl_FragColor = fieldColor(gl_FragColor, optical);
+      gl_FragColor = fieldColor(gl_FragColor, optical, edge);
     #else
       #include <colorspace_fragment>
     #endif

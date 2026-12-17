@@ -173,7 +173,8 @@ test('only the cover glances around at rest and can replay without resetting the
     const rig = new SentinelMotion();
     rig.greet();
     ticks(rig, rate * 8, rate);
-    assert.ok(rig.roll.value > .04 && Math.abs(rig.focus.value) < .001 && rig.sunlight === 0);
+    // A second into the first idle look the lenses are refocusing on their own.
+    assert.ok(rig.roll.value > .04 && rig.focus.value > .5 && rig.push.value === 0 && rig.sunlight === 0);
     const before = pose(rig);
     rig.greet();
     rig.advance(0);

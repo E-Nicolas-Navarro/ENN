@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { studioLight } from './studio-light';
 import { composeMatrix } from 'vgpu/scene';
@@ -118,7 +119,14 @@ export async function createKnifeScene(canvas: HTMLCanvasElement, signal: AbortS
     ]);
     if(!response.ok||!svgResponse.ok) throw new Error('Could not load knife or logo');
     const [buffer,svg]=await Promise.all([response.arrayBuffer(),svgResponse.text()]);assertAlive();
-    const {scene:model}=await new GLTFLoader().parseAsync(buffer,'/models/');
+    // The knife's maps are KTX2 UASTC: they stay compressed in GPU memory.
+    // The transcoder picks the format after the renderer knows its backend.
+    const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer);
+    let model: THREE.Group;
+    try {
+      ({scene:model}=await new GLTFLoader().setKTX2Loader(ktx2).parseAsync(buffer,'/models/'));
+    } finally { ktx2.dispose(); }
+    assertAlive();
     const convertedMaterials = new Map<THREE.Material, THREE.MeshStandardNodeMaterial>();
     const analyticEnvironment = studioLight();
     model.traverse(o=>{if(o instanceof THREE.Mesh){

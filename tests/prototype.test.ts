@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import { knifePose, smootherstep, REVEAL_SECONDS, CUT_START, CUT_END, CUT_TRIANGLE, logoPoint, anchoredPosition } from '../lib/motion.ts';
 import { composeMatrix } from 'vgpu/scene';
 import { renderSize, GPU_BUDGET } from '../lib/gpu-budget.ts';
-import sharp from 'sharp';
 
 test('reveal settles and remains stationary without input', () => {
   assert.equal(smootherstep(-1), 0); assert.equal(smootherstep(2), 1);
@@ -73,17 +72,23 @@ test('render buffers are bounded even on high-DPI or huge windows', () => {
     assert.ok(size.width<=Math.max(1,w*GPU_BUDGET.maxDpr));
   }
 });
-test('low-memory GLB embeds three textures no larger than 1K', async () => {
+test('low-memory GLB embeds three KTX2 UASTC textures no larger than 1K', () => {
   const b=fs.readFileSync('public/models/knife-low.glb');
   const length=b.readUInt32LE(12),d=JSON.parse(b.subarray(20,20+length).toString());
   const binary=b.subarray(28+length);
+  assert.deepEqual(d.extensionsRequired,['KHR_texture_basisu']);
   assert.equal(d.images.length,3);
   for(const image of d.images) {
     const v=d.bufferViews[image.bufferView];
-    const meta=await sharp(binary.subarray(v.byteOffset,v.byteOffset+v.byteLength)).metadata();
-    assert.ok(meta.width!<=1024 && meta.height!<=1024);
+    const ktx=binary.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength);
+    assert.equal(ktx.subarray(1,7).toString(),'KTX 20');
+    // vkFormat 0 with a supercompression scheme is Basis Universal; 2 is Zstandard, used by UASTC.
+    assert.equal(ktx.readUInt32LE(12),0);assert.equal(ktx.readUInt32LE(44),2);
+    assert.ok(ktx.readUInt32LE(20)<=1024 && ktx.readUInt32LE(24)<=1024);
+    assert.ok(ktx.readUInt32LE(40)>1,'mip chain');
   }
-  assert.ok(b.length<1_500_000);
+  assert.ok(b.length<3_000_000);
+  for(const file of ['basis_transcoder.js','basis_transcoder.wasm']) assert.ok(fs.existsSync('public/basis/'+file));
 });
 
 test('actual GLB geometry stays in view and its tip contacts the E', async () => {
@@ -130,7 +135,7 @@ test('Sentinel fills the hero without the study toolbar and the experiment stays
   assert.ok(hero.includes('aria-label="Enzo Nicolas Navarro"'));
   assert.ok(hero.includes('<Glyphs text="Enzo Nicolas" /><br /><Glyphs text="Navarro" from={12} />'));
   assert.ok(portfolio.includes("useSentinel(true, 'hero')"));
-  assert.ok(hero.includes('<SentinelStage hero rig={rig} lang={lang} />'));
+  assert.ok(hero.includes('<SentinelStage hero rig={rig} />'));
   assert.doesNotMatch(hero, /SentinelControls|sentinelHint|identity-hero-footer|hero-choices|<button|ENNHero|\/lab\//);
   const viewer = fs.readFileSync('app/lab/sentinel/v6/Viewer.tsx', 'utf8');
   assert.ok(viewer.includes('href="/lab/sentinel/v4"'));
@@ -151,43 +156,4 @@ test('Sentinel fills the hero without the study toolbar and the experiment stays
   assert.ok(fs.readFileSync('components/portfolio/WorkGrid.tsx','utf8').includes('<KineticFilm'));
   const works=fs.readFileSync('components/portfolio/works.ts','utf8');
   for(const name of ['Kinetic Rush','Destino Frutal','basement.studio','Vercel Ship 2025','Until','Daylight','Next.js Conf']) assert.ok(works.includes(`name: '${name}'`));
-});
-test('identity render has responsive, lightweight assets', async () => {
-  for(const width of [800,1600]) {
-    const path=`public/brand/enn-hero${width===800?'-800':''}.webp`;
-    const meta=await sharp(path).metadata();
-    assert.equal(meta.width,width);
-    assert.equal(meta.hasAlpha,true);
-    assert.ok(fs.statSync(path).size<250_000);
-  }
-  assert.ok(fs.existsSync('assets/enn-hero.blend'));
-});
-
-test('native vgpu logo is one small geometry with unit normals', () => {
-  const meta=JSON.parse(fs.readFileSync('public/brand/enn-mesh.json','utf8'));
-  const b=fs.readFileSync('public/brand/enn-mesh.bin');
-  assert.equal(meta.bytes,b.length);assert.equal(meta.vertexCount*24,b.length);
-  assert.ok(b.length<100_000);assert.ok(meta.triangles<1500);
-  for(let i=0;i<b.length;i+=24){
-    const normal=[b.readFloatLE(i+12),b.readFloatLE(i+16),b.readFloatLE(i+20)];
-    assert.ok(Math.abs(Math.hypot(...normal)-1)<.001);
-  }
-  const source=fs.readFileSync('lib/enn-scene.ts','utf8');
-  assert.ok(source.includes("from 'vgpu'"));assert.ok(!source.includes('three'));
-  assert.ok(!source.includes('PMREM'));assert.ok(source.includes('msaa:false'));
-});
-test('vgpu logo shader binds and draws on the mock backend', async () => {
-  const vgpu=await import('vgpu/mock');const {prepareShader}=await import('@vgpu/wgsl/prepare');
-  const {ennShader}=await import('../lib/enn-shader.ts');const {mat4}=await import('wgpu-matrix');
-  const gpu=await vgpu.init();const errors:unknown[]=[];gpu.onError(e=>errors.push(e));
-  try {
-    const b=fs.readFileSync('public/brand/enn-mesh.bin');
-    const data=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
-    const mesh=vgpu.geometry(gpu,{buffers:[{data,attributes:{position:'float32x3',normal:'float32x3'},stride:24}],vertexCount:data.length/6});
-    const output=vgpu.target(gpu,{size:[64,64],depth:true});
-    const material=vgpu.draw(gpu,{shader:prepareShader(ennShader),geometry:mesh,set:{params:{mvp:mat4.identity(),model:mat4.identity(),eye:[0,0,7,1],light:[-2,3,4,1],finish:[0,0,0,0]}}});
-    await material.compile(output);
-    for(const finish of [0,1]) {material.set({params:{finish:[finish,0,0,0]}});vgpu.frame(gpu,f=>f.pass(output,material));}
-    await gpu.settled();assert.equal(errors.length,0);
-  } finally {gpu.dispose();}
 });

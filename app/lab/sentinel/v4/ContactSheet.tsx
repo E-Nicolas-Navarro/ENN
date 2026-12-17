@@ -17,7 +17,7 @@ import previous from '@/assets/sentinel-study/v3/sentinel-v3-three-quarter.png';
 import styles from './contact.module.css';
 
 const frames = [
-  { image: sentinelPortrait.image, name: 'V5 · Interactivo', alt: sentinelPortrait.es },
+  { image: sentinelPortrait.image, name: 'V5 · Interactivo', alt: sentinelPortrait.alt },
   { image: panel, name: 'V5 · Respirador', alt: 'El puente de cerámica sobresale del respirador de bronce con la rejilla hundida entre los pómulos.' },
   { image: neck, name: 'V5 · Pistones', alt: 'Dos vástagos cromados unen los hombros con la cabeza inclinada.' },
   { image: field, name: 'E · Exterior', alt: 'Versión anterior del robot con capucha a la luz del día.' },
@@ -44,14 +44,14 @@ export default function ContactSheet() {
           <span>{interactive ? '3D interactivo' : 'Blender'}</span>
         </header>
         <div className={styles.frame}>
-          {interactive ? <SentinelStage rig={rig} lang="es" /> :
+          {interactive ? <SentinelStage rig={rig} /> :
             <a href={image.src} aria-label={name + ': abrir a tamaño completo'}>
               <Image key={image.src} src={image} alt={alt} placeholder="blur" unoptimized loading="eager" />
             </a>}
         </div>
         <div className={styles.actions}>
-          <p role="status">{active === 0 ? sentinelHint({ rig, lang: 'es' }) : 'Elegí la primera toma para volver al modo interactivo.'}</p>
-          {interactive && <SentinelControls rig={rig} lang="es" />}
+          <p role="status">{active === 0 ? sentinelHint({ rig }) : 'Elegí la primera toma para volver al modo interactivo.'}</p>
+          {interactive && <SentinelControls rig={rig} />}
         </div>
         <fieldset className={styles.roll}>
           <legend>Elegí una toma</legend>

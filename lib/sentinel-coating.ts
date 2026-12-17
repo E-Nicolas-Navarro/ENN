@@ -50,7 +50,10 @@ export const coatFragment = /* glsl */ `
   uniform vec4 primaryOptic, secondaryOptic;
   uniform vec2 resolution;
   ${breakup}
-  vec4 fieldColor(vec4 sampleLight, bool glass) {
+  // Alpha is spare on an opaque surface. During the intro it carries how far
+  // a point may disperse; afterwards, how edge-on it is to the camera, which
+  // is where the aura's grains are born.
+  vec4 fieldColor(vec4 sampleLight, bool glass, float grazing) {
     vec4 rgba = sRGBTransferOETF(sampleLight);
     vec3 color = rgba.rgb;
     if (showWire) {
@@ -72,6 +75,8 @@ export const coatFragment = /* glsl */ `
     float a = rgba.a;
     if (introTime >= 0. && !glass) {
       a = fragmentation(gl_FragCoord.xy / resolution, introTime);
+    } else if (!glass) {
+      a = grazing;
     }
     return vec4(color, a);
   }
