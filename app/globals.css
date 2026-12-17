@@ -2,23 +2,27 @@
 @font-face{font-family:'Chakra Petch';src:url('/fonts/chakra-petch-700.woff2') format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Geist Mono';src:url('/fonts/geist-mono-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
 /* Brutalist: pure black, exposed grid lines, heavy uppercase type, one signal accent, no easing on UI. */
-/* --signal is the brand accent: change it here and the whole interface follows. */
-:root{--signal:#5dff8f;--bg:#000;--fg:#f2f2ee;--muted:#8a8a85;--line:#f2f2ee;--accent:#f2f2ee;--rule:2px;--mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;color-scheme:dark}
+/* Shared values. Nothing below, and no module, writes a loose colour, font or small size:
+   --signal   brand accent: active or selected, and the dot in the name. Never decoration.
+   --fg / --secondary / --muted   text, from loudest to quietest.  --hairline / --faint   lines.  --panel   raised black.
+   --sans   headings and reading.  --mono   data: labels, coordinates, states.  --tech   large numerals only.
+   --text-xs 11 · sm 12 · md 14 · base 16 · lg 20. Display sizes stay fluid (clamp) next to their layout. */
+:root{--signal:#5dff8f;--bg:#000;--fg:#f2f2ee;--secondary:#bdbfbd;--muted:#8a8a85;--hairline:#43433f;--faint:#2c2c2a;--panel:#111;--line:#f2f2ee;--accent:#f2f2ee;--rule:2px;--sans:Geist,Arial,sans-serif;--mono:'Geist Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;--tech:'Chakra Petch',monospace;--text-xs:11px;--text-sm:12px;--text-md:14px;--text-base:16px;--text-lg:20px;--out:cubic-bezier(.23,1,.32,1);color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:0}
 /* Lenis animates scrolling itself; native smoothing would fight each frame. */
 html.lenis{scroll-behavior:auto}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:Geist,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer;border-radius:0;text-transform:inherit;letter-spacing:inherit}
 button:disabled{opacity:.3;cursor:not-allowed}
 a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 ::selection{background:var(--accent);color:#000}
-.skip{position:fixed;top:-100px;left:0;z-index:20;background:var(--accent);color:#000;padding:14px 18px;font:700 12px/1 var(--mono);text-transform:uppercase}
+.skip{position:fixed;top:-100px;left:0;z-index:20;background:var(--accent);color:#000;padding:14px 18px;font:700 var(--text-sm)/1 var(--mono);text-transform:uppercase}
 .skip:focus{top:0}
 
 /* Header: a bordered strip of cells. */
-.header{height:72px;display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;border-bottom:var(--rule) solid var(--line);position:relative;z-index:3;font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.header{height:72px;display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;border-bottom:var(--rule) solid var(--line);position:relative;z-index:3;font:500 var(--text-sm)/1 var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .header>*{display:flex;align-items:center}
 .brand{padding:0 28px;border-right:var(--rule) solid var(--line)}
 .brand img,.brand .enn-logo{width:76px;height:auto}
@@ -26,11 +30,11 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 .header nav a{height:100%;display:flex;align-items:center;padding:0 28px;border-right:var(--rule) solid var(--line)}
 .header nav a:hover,.contact-link:hover{background:var(--fg);color:var(--bg)}
 .contact-link{display:flex;align-items:center;gap:18px;padding:0 28px;background:var(--accent);color:#000;font-weight:700}
-.contact-link span{font-size:18px}
+.contact-link span{font-size:var(--text-lg)}
 
 /* Hero */
 .hero{height:calc(100svh - 72px);min-height:680px;max-height:1100px;position:relative;isolation:isolate;overflow-x:clip;border-bottom:var(--rule) solid var(--line)}
-.identity{position:absolute;top:28px;left:28px;z-index:2;font:500 12px/1.7 var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.identity{position:absolute;top:28px;left:28px;z-index:2;font:500 var(--text-sm)/1.7 var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .identity span{display:inline-block;background:var(--fg);color:var(--bg);padding:2px 6px;font-weight:700}
 .identity p{margin:6px 0 0;color:var(--muted)}
 .identity a{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
@@ -48,28 +52,23 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 .scene-controls button[aria-pressed=true]{background:var(--accent);color:#000}
 
 /* Sections */
-.label{display:inline-block;font:700 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--accent);color:#000;padding:6px 8px;margin-bottom:36px}
-.work-section,.about-section,.contact-section{padding:56px 28px;border-bottom:var(--rule) solid var(--line)}
+.label{display:inline-block;font:700 var(--text-sm)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--accent);color:#000;padding:6px 8px;margin-bottom:36px}
+.work-section,.contact-section{padding:56px 28px;border-bottom:var(--rule) solid var(--line)}
 h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:clamp(36px,5.2vw,88px);line-height:.9;margin:0;max-width:1000px}
 .section-intro{display:grid;grid-template-columns:1fr 300px;align-items:end;gap:40px;margin-bottom:56px}
-.section-intro p{font:400 12px/1.7 var(--mono);color:var(--muted);margin:0}
-.about-section{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}
-.about-section .label{grid-column:1/-1;justify-self:start;margin:56px 28px 0}
-.about-section h2{padding:28px 28px 56px;border-right:var(--rule) solid var(--line);text-wrap:balance}
-.about-section>div{padding:28px 28px 56px}
-.about-section p{font-size:18px;line-height:1.6;margin:0 0 24px;max-width:560px}
-.muted{color:var(--muted);font-family:var(--mono);font-size:13px!important}
+.section-intro p{font:400 var(--text-sm)/1.7 var(--mono);color:var(--muted);margin:0}
+.muted{color:var(--muted);font-family:var(--mono);font-size:var(--text-sm)!important}
 .contact-section{padding-top:56px;padding-bottom:0;border-bottom:0}
 .contact-section h2{font-size:clamp(44px,8vw,140px);max-width:none}
 .contact-section>div{display:grid;grid-template-columns:1fr 1fr;margin:56px -28px 0;border-top:var(--rule) solid var(--line)}
-.contact-section>div a{padding:28px;font:800 clamp(22px,2.6vw,40px)/1 Geist,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.03em}
+.contact-section>div a{padding:28px;font:800 clamp(22px,2.6vw,40px)/1 var(--sans);text-transform:uppercase;letter-spacing:-.03em}
 .contact-section>div a+a+a{border-left:var(--rule) solid var(--line)}
 .contact-section>div .email-link{grid-column:1/-1;border-bottom:var(--rule) solid var(--line);text-transform:none;font-size:clamp(26px,4.4vw,72px);letter-spacing:-.045em;overflow-wrap:anywhere}
 .contact-section>div a:hover{background:var(--accent);color:#000}
-.contact-section>span:last-child{display:block;margin:0 -28px;padding:18px 28px;border-top:var(--rule) solid var(--line);font:500 11px/1 var(--mono);text-transform:uppercase;color:var(--muted)}
+.contact-section>span:last-child{display:block;margin:0 -28px;padding:18px 28px;border-top:var(--rule) solid var(--line);font:500 var(--text-xs)/1 var(--mono);text-transform:uppercase;color:var(--muted)}
 
-@media(max-width:900px){.brand,.header nav a,.contact-link{padding:0 18px}.hero{min-height:760px}.section-intro{grid-template-columns:1fr;gap:24px}.about-section{grid-template-columns:1fr}.about-section h2{border-right:0;border-bottom:var(--rule) solid var(--line);padding-bottom:28px}}
-@media(max-width:600px){.header{height:60px;grid-template-columns:auto 1fr auto}.brand{padding:0 14px}.brand img,.brand .enn-logo{width:58px}.header nav{justify-content:flex-start}.header nav a{padding:0 12px;font-size:11px}.contact-link{display:none}.hero{height:calc(100svh - 60px);min-height:730px}.identity{top:16px;left:16px;font-size:11px}.status{padding:0 16px;font-size:10px;line-height:1.4}.scene-controls button{padding:0 14px}.scene-controls button:last-child span{display:none}.work-section,.contact-section{padding-left:16px;padding-right:16px}.about-section .label{margin:56px 16px 0}.about-section h2,.about-section>div{padding-left:16px;padding-right:16px}.about-section p{font-size:16px}.contact-section>div{grid-template-columns:1fr;margin:40px -16px 0}.contact-section>div a+a+a{border-left:0;border-top:var(--rule) solid var(--line)}.contact-section>div a{padding:22px 16px}.contact-section>span:last-child{margin:0 -16px;padding:16px}.contact-section>div .email-link{font-size:clamp(18px,6vw,26px)}}
+@media(max-width:900px){.brand,.header nav a,.contact-link{padding:0 18px}.hero{min-height:760px}.section-intro{grid-template-columns:1fr;gap:24px}}
+@media(max-width:600px){.header{height:60px;grid-template-columns:auto 1fr auto}.brand{padding:0 14px}.brand img,.brand .enn-logo{width:58px}.header nav{justify-content:flex-start}.header nav a{padding:0 12px;font-size:var(--text-xs)}.contact-link{display:none}.hero{height:calc(100svh - 60px);min-height:730px}.identity{top:16px;left:16px;font-size:var(--text-xs)}.status{padding:0 16px;font-size:var(--text-xs);line-height:1.4}.scene-controls button{padding:0 14px}.scene-controls button:last-child span{display:none}.work-section,.contact-section{padding-left:16px;padding-right:16px}.contact-section>div{grid-template-columns:1fr;margin:40px -16px 0}.contact-section>div a+a+a{border-left:0;border-top:var(--rule) solid var(--line)}.contact-section>div a{padding:22px 16px}.contact-section>span:last-child{margin:0 -16px;padding:16px}.contact-section>div .email-link{font-size:clamp(18px,6vw,26px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Reveal the complete mark; no per-letter offsets or stagger. */
@@ -77,11 +76,11 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 @keyframes enn-appear{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.enn-logo{animation:none;opacity:1}}
 
-.yt{position:relative;aspect-ratio:16/9;border-bottom:var(--rule) solid var(--line);background:#111}
+.yt{position:relative;aspect-ratio:16/9;border-bottom:var(--rule) solid var(--line);background:var(--panel)}
 .yt iframe,.yt button,.yt img{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .yt button{padding:0;background:none}
 .yt img{object-fit:cover}
-.yt button span{position:absolute;left:18px;bottom:18px;background:var(--fg);color:var(--bg);font:700 13px/1 var(--mono);text-transform:uppercase;padding:14px 18px;border:var(--rule) solid var(--bg)}
+.yt button span{position:absolute;left:18px;bottom:18px;background:var(--fg);color:var(--bg);font:700 var(--text-sm)/1 var(--mono);text-transform:uppercase;padding:14px 18px;border:var(--rule) solid var(--bg)}
 .yt button:hover span{background:var(--bg);color:var(--fg);border-color:var(--fg)}
 /* Title and portrait share the full frame below the header. */
 .header, .identity-hero { --mono: 'Geist Mono', ui-monospace, monospace; }
@@ -119,13 +118,13 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 .hero-profession {
   font: 450 clamp(12px, 1.16vw, 16px)/1.4 var(--mono);
   letter-spacing: -.025em;
-  color: #b8b8b4;
+  color: var(--secondary);
   margin: 0 0 min(2.35vw, 44px);
 }
 .hero-profession a {
   color: var(--fg);
   font-weight: 500;
-  text-decoration: underline 1px #81817e;
+  text-decoration: underline 1px var(--muted);
   text-underline-offset: .26em;
 }
 .hero-person h1 {
@@ -140,7 +139,7 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
   font-size: clamp(16px, 1.65vw, 26px);
   line-height: 1.2;
   letter-spacing: -.03em;
-  color: #bdbfbd;
+  color: var(--secondary);
   margin: 0 0 min(3.35vw, 60px);
 }
 .work-link {
@@ -149,11 +148,11 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
   gap: 32px;
   padding-bottom: 10px;
   border-bottom: 1px solid currentColor;
-  font: 500 13px/1 var(--mono);
+  font: 500 var(--text-sm)/1 var(--mono);
   text-transform: uppercase;
   letter-spacing: .018em;
 }
-.work-link span { font-size: 20px; }
+.work-link span { font-size: var(--text-lg); }
 .work-link:hover, .hero-profession a:hover { color: var(--signal); }
 /* The copy follows the portrait's intro clock (lib/sentinel-intro.ts):
    glyphs switch on while the grains register. The dot ignites with the
@@ -186,11 +185,12 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   .identity-hero { min-height: clamp(500px, 108vw + 120px, 960px); }
   .hero-sentinel { align-self: start; height: 73%; }
+  .hero-sentinel[data-lens=true] { mask-image: linear-gradient(to bottom, #000 75%, transparent 100%); }
   .hero-person { align-self: end; width: 92%; margin: 0 0 max(5vw, 4.4svh) 5vw; }
   .hero-person h1 { font-size: min(14.8vw, 9.4svh, 112px); margin-bottom: min(4.2vw, 2.6svh); line-height: .92; }
-  .hero-profession { font-size: clamp(11px, 3.2vw, 14px); color: #e0e0df; margin-bottom: min(3.6vw, 2.2svh); }
-  .hero-positioning { font-size: min(4.2vw, 23px); color: #c8c8c6; margin-bottom: min(6.4vw, 3.8svh); }
-  .work-link { font-size: 11px; gap: 18px; padding-bottom: 5px; }
+  .hero-profession { font-size: clamp(11px, 3.2vw, 14px); color: var(--secondary); margin-bottom: min(3.6vw, 2.2svh); }
+  .hero-positioning { font-size: min(4.2vw, 23px); color: var(--secondary); margin-bottom: min(6.4vw, 3.8svh); }
+  .work-link { font-size: var(--text-xs); gap: 18px; padding-bottom: 5px; }
 }
 @media (max-width: 600px) {
   .identity-hero { height: calc(100svh - 60px); }
@@ -202,19 +202,19 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 .experiment-section{padding:64px 28px 48px;border-bottom:var(--rule) solid var(--line)}
 .experiment-heading{display:grid;grid-template-columns:1fr 380px;align-items:end;gap:32px;margin-bottom:32px}
 .experiment-heading h2{font-size:clamp(32px,4vw,60px)}
-.experiment-label{display:block;font:500 12px/1.5 var(--mono);color:var(--muted);margin-bottom:20px}
-.experiment-heading p{font:400 13px/1.7 var(--mono);color:var(--muted);margin:0}
-.experiment-view{position:relative;height:clamp(330px,43vw,560px);border:1px solid #303030;background:#090909}
+.experiment-label{display:block;font:500 var(--text-sm)/1.5 var(--mono);color:var(--muted);margin-bottom:20px}
+.experiment-heading p{font:400 var(--text-sm)/1.7 var(--mono);color:var(--muted);margin:0}
+.experiment-view{position:relative;height:clamp(330px,43vw,560px);border:1px solid var(--faint);background:var(--panel)}
 .experiment-view>img{display:block;width:100%;height:100%;object-fit:contain}
-.experiment-caption{position:absolute;bottom:16px;left:20px;font:400 10px/1.5 var(--mono);color:var(--muted);pointer-events:none}
-.experiment-toolbar{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border:1px solid #303030;border-top:0;min-height:58px}
-.experiment-toggle{background:var(--fg);color:var(--bg);font:700 12px/1.5 var(--mono);border:0;padding:16px 22px}
-.experiment-toggle:hover{background:#ccc}
-.experiment-toolbar .scene-controls{border-right:1px solid #303030;border-left:0;font:400 12px/1.5 var(--mono)}
-.experiment-toolbar .scene-controls button+button{border-left:1px solid #303030}
-.experiment-toolbar p{font:400 11px/1.5 var(--mono);color:var(--muted);margin:0;padding:18px 22px;align-self:center}
+.experiment-caption{position:absolute;bottom:16px;left:20px;font:400 var(--text-xs)/1.5 var(--mono);color:var(--muted);pointer-events:none}
+.experiment-toolbar{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border:1px solid var(--faint);border-top:0;min-height:58px}
+.experiment-toggle{background:var(--fg);color:var(--bg);font:700 var(--text-sm)/1.5 var(--mono);border:0;padding:16px 22px}
+.experiment-toggle:hover{background:var(--secondary)}
+.experiment-toolbar .scene-controls{border-right:1px solid var(--faint);border-left:0;font:400 var(--text-sm)/1.5 var(--mono)}
+.experiment-toolbar .scene-controls button+button{border-left:1px solid var(--faint)}
+.experiment-toolbar p{font:400 var(--text-xs)/1.5 var(--mono);color:var(--muted);margin:0;padding:18px 22px;align-self:center}
 @media(max-width:1050px){.experiment-heading{grid-template-columns:1fr 1fr}}
-@media(max-width:760px){.experiment-section{padding:48px 16px}.experiment-heading{grid-template-columns:1fr;gap:20px}.experiment-view{height:350px}.experiment-caption{font-size:9px;left:14px}.experiment-toolbar p{width:100%;padding:12px 16px}.experiment-toolbar .scene-controls{flex:1;border-right:0}.experiment-toolbar .scene-controls button{padding:0 14px;flex:1}.experiment-toggle{padding:15px 16px}}
+@media(max-width:760px){.experiment-section{padding:48px 16px}.experiment-heading{grid-template-columns:1fr;gap:20px}.experiment-view{height:350px}.experiment-caption{font-size:var(--text-xs);left:14px}.experiment-toolbar p{width:100%;padding:12px 16px}.experiment-toolbar .scene-controls{flex:1;border-right:0}.experiment-toolbar .scene-controls button{padding:0 14px;flex:1}.experiment-toggle{padding:15px 16px}}
 /* One live mesh, one render pass; a quiet material switch exposes the craft. */
 
 /* View transitions (lab catalog page changes): a short root crossfade. */

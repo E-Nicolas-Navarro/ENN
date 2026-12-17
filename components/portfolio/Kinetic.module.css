@@ -1,7 +1,7 @@
 .passes, .process { grid-column: 1 / -1; margin-top: clamp(48px, 7vw, 112px); }
 .passes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
 .heading { grid-column: 1 / 4; }
-.heading h4, .process h4 { margin-bottom: 12px; font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -.035em; }
+.heading h4, .process h4 { margin-bottom: 12px; font-size: var(--text-lg); font-weight: 500; line-height: 1.2; letter-spacing: -.035em; }
 .heading p { max-width: 26ch; min-height: 4.5em; color: var(--secondary); }
 .viewer, .passes > [role=group] { grid-column: 4 / -1; }
 .reel { grid-column: 4 / -1; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
@@ -32,13 +32,13 @@
   list-style: none;
   pointer-events: none;
 }
-.labels li { align-self: start; justify-self: start; margin: 8px; padding: 2px 6px; background: rgb(0 0 0 / .65); font: 500 12px/1.4 var(--tech); }
+.labels li { align-self: start; justify-self: start; margin: 8px; padding: 2px 6px; background: rgb(0 0 0 / .65); font: 500 var(--text-sm)/1.4 var(--tech); }
 .process ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(16px, 1.6vw, 28px); margin: 16px 0 0; padding: 0; list-style: none; }
 .process figure { margin: 0; }
-.shot { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #111; }
+.shot { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--panel); }
 .shot img { object-fit: cover; }
-.process figcaption { display: grid; gap: 4px; margin-top: 12px; color: var(--secondary); font-size: 15px; line-height: 1.4; }
-.process figcaption b { color: var(--fg, #f2f2ee); font: 500 12px/1.5 var(--mono); text-transform: uppercase; }
+.process figcaption { display: grid; gap: 4px; margin-top: 12px; color: var(--secondary); font-size: var(--text-md); line-height: 1.4; }
+.process figcaption b { color: var(--fg); font: 500 var(--text-sm)/1.5 var(--mono); text-transform: uppercase; }
 @media (max-width: 1100px) { .process ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 831px) {
   .heading, .viewer, .reel, .passes > [role=group] { grid-column: 1 / -1; }

@@ -3,6 +3,8 @@ import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { SentinelStage } from './Sentinel';
 import { useSentinel } from './useSentinel';
 import AnimatedLogo from './AnimatedLogo';
+import AboutStudy from './portfolio/assembly/AboutStudy';
+import plate from './portfolio/assembly/plate.module.css';
 import WorkGrid from './portfolio/WorkGrid';
 import { profile } from './portfolio/profile';
 import { works, tagFor } from './portfolio/works';
@@ -50,14 +52,8 @@ export default function Portfolio() {
       <section id="work" className="work-section"><span className="label">[01] {t.work}</span><div className="section-intro"><h2>{t.projects}</h2><p>{t.projectNote}</p></div>
         <WorkGrid works={gridWorks} />
       </section>
-      <section id="about" className="about-section">
-        <span className="label">[02] {t.about}</span>
-        <h2>{bio.question}</h2>
-        <div>
-          <p>{bio.example}</p>
-          <p>{bio.tools}</p>
-          <p className="muted">{bio.background}</p>
-        </div>
+      <section id="about" aria-labelledby="about-title" className={plate.page}>
+        <AboutStudy />
       </section>
       <footer id="contact" className="contact-section"><span className="label">[03] {t.contact}</span><h2>{t.hello}</h2><div><a className="email-link" href="mailto:enicolasnavarro@gmail.com">enicolasnavarro@gmail.com <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a><a href="https://www.linkedin.com/in/enzo-nicol%C3%A1s-navarro/" target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a><a href="https://www.artstation.com/nicolas_navarro" target="_blank" rel="noreferrer">ArtStation <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a></div><span>ENN / Enzo Nicolas Navarro</span></footer>
     </main>

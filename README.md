@@ -1,6 +1,6 @@
 # ENN — Enzo Nicolas Navarro
 
-Bilingual portfolio prototype with Sentinel 04 as its interactive hero, an alternate ENN mark, selected projects and an optional 3D experiment.
+Portfolio with an interactive Sentinel 04 portrait, selected projects and an exploded 3D drawing in About.
 
 ## Run
 
@@ -24,6 +24,8 @@ Next.js 16 App Router; ready for a standard Vercel Next.js deployment (not deplo
 The home page opens on the V5 field portrait. Move the pointer or use the arrow keys to turn the head: the neck pistons telescope independently and the camera follows on a short orbit. Click, tap or press Enter to focus. Pause, wind, optional NeDO and wireframe controls sit below the portrait. The [contact sheet](/lab/sentinel/v4) keeps its original URL.
 
 The default Three.js/WebGL2 rig does not require WebGPU. Reduced motion starts paused; a still is available without WebGL2. NeDO loads separately and needs WebGPU. See [V5 controls, checks and export](assets/sentinel-study/v5/README.md) and the [earlier V4 study and cloth credits](assets/sentinel-study/v4/README.md).
+
+In [About](/#about), drag or use the arrow keys to rotate the assembly. Use the slider to separate parts and switch between Drawing and Render. The [standalone viewer](/lab/sentinel/despiece) uses the same assembly map and head mesh. The map is tied to the GLB source hash; see `scripts/map-sentinel-assembly.mjs` for regeneration.
 
 ## 3D experiments
 
