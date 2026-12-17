@@ -4,6 +4,7 @@
 .heading h4, .process h4 { margin-bottom: 12px; font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -.035em; }
 .heading p { max-width: 26ch; min-height: 4.5em; color: var(--secondary); }
 .viewer, .passes > [role=group] { grid-column: 4 / -1; }
+.reel { grid-column: 4 / -1; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
 .viewer { position: relative; overflow: hidden; aspect-ratio: 1280 / 540; background: #000; }
 .viewer video {
   position: absolute;
@@ -40,7 +41,7 @@
 .process figcaption b { color: var(--fg, #f2f2ee); font: 500 12px/1.5 var(--mono); text-transform: uppercase; }
 @media (max-width: 1100px) { .process ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 831px) {
-  .heading, .viewer, .passes > [role=group] { grid-column: 1 / -1; }
+  .heading, .viewer, .reel, .passes > [role=group] { grid-column: 1 / -1; }
   .heading { margin-bottom: 16px; }
   .heading p { min-height: 0; }
 }

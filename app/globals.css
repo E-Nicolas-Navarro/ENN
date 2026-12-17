@@ -2,7 +2,8 @@
 @font-face{font-family:'Chakra Petch';src:url('/fonts/chakra-petch-700.woff2') format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Geist Mono';src:url('/fonts/geist-mono-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
 /* Brutalist: pure black, exposed grid lines, heavy uppercase type, one signal accent, no easing on UI. */
-:root{--bg:#000;--fg:#f2f2ee;--muted:#8a8a85;--line:#f2f2ee;--accent:#f2f2ee;--rule:2px;--mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;color-scheme:dark}
+/* --signal is the brand accent: change it here and the whole interface follows. */
+:root{--signal:#5dff8f;--bg:#000;--fg:#f2f2ee;--muted:#8a8a85;--line:#f2f2ee;--accent:#f2f2ee;--rule:2px;--mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:0}
 /* Lenis animates scrolling itself; native smoothing would fight each frame. */
@@ -134,7 +135,7 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
   letter-spacing: -.059em;
   margin: 0 0 min(2.3vw, 44px) -.045em;
 }
-.hero-person h1 .hero-dot { color: #ffac5e; margin-left: .02em; }
+.hero-person h1 .hero-dot { color: var(--signal); margin-left: .02em; }
 .hero-positioning {
   font-size: clamp(16px, 1.65vw, 26px);
   line-height: 1.2;
@@ -153,7 +154,7 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
   letter-spacing: .018em;
 }
 .work-link span { font-size: 20px; }
-.work-link:hover, .hero-profession a:hover { color: #ffb067; }
+.work-link:hover, .hero-profession a:hover { color: var(--signal); }
 /* The copy follows the portrait's intro clock (lib/sentinel-intro.ts):
    glyphs switch on while the grains register. The dot ignites with the
    eyes at RECOGNITION (1.12s) and the rest arrives in the wake. */
@@ -171,9 +172,9 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
   to { opacity: 1; }
 }
 @keyframes hero-ignite {
-  from { opacity: 0; text-shadow: 0 0 0 rgba(255,172,94,0); }
-  18% { opacity: 1; text-shadow: 0 0 .22em rgba(255,172,94,.9), 0 0 .6em rgba(255,140,60,.5); }
-  to { opacity: 1; text-shadow: 0 0 0 rgba(255,172,94,0), 0 0 0 rgba(255,140,60,0); }
+  from { opacity: 0; text-shadow: 0 0 0 transparent; }
+  18% { opacity: 1; text-shadow: 0 0 .22em color-mix(in srgb, var(--signal) 90%, transparent), 0 0 .6em color-mix(in srgb, var(--signal) 50%, transparent); }
+  to { opacity: 1; text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
 }
 @keyframes hero-lift {
   from { opacity: 0; transform: translateY(14px); }

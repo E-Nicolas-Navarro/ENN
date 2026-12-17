@@ -102,7 +102,7 @@ function WorkDetail({ work, index, initialView, close }: {
   const [view, select] = useState(initialView);
   // The truck study under its title, its turntable, then the short it was built for.
   if (work.id === 'frutal') return <>
-    <Frutal index={view} select={select} onClose={close} />
+    <Frutal index={view} select={select} onClose={close}>
     <figure className={styles.reel}>
       <video src="/work/frutal-truck-turntable.mp4" poster="/work/frutal-truck-turntable.jpg"
         aria-label="The truck turns on a black stage: gray clay model, UV checker, final materials, then the cab interior."
@@ -110,6 +110,7 @@ function WorkDetail({ work, index, initialView, close }: {
       <figcaption>Truck turntable: clay, UV layout, final materials and cab interior.</figcaption>
     </figure>
     <div className={styles.reel}>{work.film}</div>
+    </Frutal>
   </>;
   const article = 'article' in work ? work.article : null;
 

@@ -59,6 +59,15 @@ export function KineticBreakdown() {
         <button aria-pressed={all} onClick={() => setPass(4)}>All</button>
       </div>
     </section>
+    <section className={styles.passes} aria-labelledby="kinetic-reel">
+      <div className={styles.heading}>
+        <h4 id="kinetic-reel">Making of</h4>
+        <p>The full reel, with sound: from the T-pose and the gray blockout to the final shot.</p>
+      </div>
+      <video className={styles.reel} src="/work/kinetic-reel.mp4" poster="/work/kinetic-reel.jpg"
+        aria-label="Kinetic Rush making-of reel: the final shots, the character in a T-pose, the scientists and the set in Blender, the gray blockout, then the final street shot."
+        controls playsInline preload="none" width="1280" height="720" />
+    </section>
     <section className={styles.process} aria-labelledby="kinetic-process">
       <h4 id="kinetic-process">Process</h4>
       <ol>

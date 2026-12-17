@@ -1,7 +1,7 @@
 'use client';
 import { ArrowUpRight, ArrowRight, ArrowLeft, ArrowUp, MoveHorizontal } from 'lucide-react';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useGallery } from './useGallery';
 import styles from './Catalog.module.css';
 
@@ -54,8 +54,10 @@ export function Photo({ index, size = 'full' }: {
   </span>;
 }
 
-export function Frutal({ index, select, onClose }: {
+export function Frutal({ index, select, onClose, children }: {
   index: number; select: (index: number) => void; onClose?: () => void;
+  /** Shown after the study and before the closing statement. */
+  children?: ReactNode;
 }) {
   const [compare, setCompare] = useState(false);
   const [split, setSplit] = useState(50);
@@ -112,6 +114,7 @@ export function Frutal({ index, select, onClose }: {
       <span>{index + 1} / {views.length}</span>
       <button aria-label="Next view" aria-disabled={index === views.length - 1} onClick={e => go(index + 1, e.detail > 0)}><ArrowRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
     </div>}
+    {children}
     <p className={styles.statement}>Before I added rust and chipped paint, the truck had to have character in plain gray.</p>
     <footer className={styles.credit}>
       <p>Modeling, materials and co-direction · Enzo Nicolas Navarro<br />
