@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { knifePose, smootherstep, REVEAL_SECONDS, CUT_START, CUT_END, CUT_TRIANGLE, logoPoint, anchoredPosition } from '../lib/motion.ts';
 import { composeMatrix } from 'vgpu/scene';
 import { renderSize, GPU_BUDGET } from '../lib/gpu-budget.ts';
+import { works, tagFor } from '../components/portfolio/works.ts';
 
 test('reveal settles and remains stationary without input', () => {
   assert.equal(smootherstep(-1), 0); assert.equal(smootherstep(2), 1);
@@ -150,8 +151,25 @@ test('Sentinel fills the hero and selected work leads to About without experimen
   for(const name of ['YouTubeLite','gridWorks']) assert.ok(portfolio.includes(name));
   // Kinetic's film now lives inside its open project, like every other work.
   assert.ok(fs.readFileSync('components/portfolio/WorkGrid.tsx','utf8').includes('<KineticFilm'));
-  const works=fs.readFileSync('components/portfolio/works.ts','utf8');
-  for(const name of ['Kinetic Rush','Destino Frutal','basement.studio','Vercel Ship 2025','Until','Daylight','Next.js Conf']) assert.ok(works.includes(`name: '${name}'`));
+  for (const name of ['Kinetic Rush','Destino Frutal','basement.studio','Vercel Ship 2025','Until','Daylight','Next.js Conf','B-View','USAvionix']) {
+    assert.ok(works.some(work => work.name === name), name);
+  }
+});
+
+test('project rows have unique anchors, local previews and a working case-study destination', () => {
+  assert.equal(new Set(works.map(work => work.id)).size, works.length);
+  for (const work of works) {
+    if (!('article' in work)) continue;
+    assert.equal(new URL(work.article.url).protocol, 'https:');
+    assert.ok(work.image.alt && work.note, work.name);
+    assert.ok(fs.statSync('public' + work.image.src).size > 0, work.name);
+    if (work.id === 'usavionix') {
+      assert.equal(work.article.url, 'https://www.usavionix.com/');
+      assert.ok(work.image.credit);
+      assert.equal(tagFor(work), 'Terrain & VFX / 2026');
+      assert.equal(work.recognition?.url, 'https://www.awwwards.com/sites/usavionix');
+    }
+  }
 });
 
 test('the standalone knife experiment stays opt-in', () => {

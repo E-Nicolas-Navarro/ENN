@@ -1,10 +1,22 @@
 // Project content for the "Selected work" grid. One entry per project. Sources
 // and attribution limits for each case live in docs/content-brief.md.
-type Media = { src: string; alt: string; credit?: string };
+export type Still = { src: string; alt: string; credit?: string };
+export type Clip = { src: string; poster: string; label: string };
 type Article = { title: string; url: string; label?: string };
 
+export type CaseStudy = {
+  id: 'basement' | 'usavionix' | 'ship' | 'until' | 'daylight' | 'nextjs-conf' | 'bview';
+  image: Still;
+  article: Article;
+  /** Recognition for the site as a whole, not an individual credit. */
+  recognition?: { organization: string; date: string; title: string; url: string };
+  /** Nico's own contribution. */
+  note: string;
+  /** How it was done. */
+  process?: string;
+};
+
 type Entry = {
-  id: 'kinetic' | 'frutal' | 'basement' | 'ship' | 'until' | 'daylight' | 'nextjs-conf' | 'bview';
   name: string;
   /** Kind of work; rendered as "kind / year". */
   kind: string;
@@ -12,15 +24,7 @@ type Entry = {
   year?: string;
   /** Project context: what it is and who made it. */
   description: string;
-  /** Nico's own contribution. */
-  note?: string;
-  /** How it was done. */
-  process?: string;
-  image?: Media;
-  article?: Article;
-  video?: { src: string; poster: string; label: string };
-  breakdown?: string;
-};
+} & (CaseStudy | { id: 'kinetic'; video: Clip } | { id: 'frutal'; breakdown: string });
 
 export const works: Entry[] = [
   {
@@ -49,6 +53,21 @@ export const works: Entry[] = [
       alt: 'The basement.studio homepage with the navigation above the 3D office, staircase, arcade cabinet and screens.',
     },
     article: { title: 'New Digital HQ', url: 'https://basement.studio/post/new-digital-hq-pt-1' },
+  },
+  {
+    id: 'usavionix', name: 'USAvionix', year: '2026',
+    kind: 'Terrain & VFX',
+    description: 'Our team at basement.studio built the site around a single flight. As you scroll, a drone banks over mountain ridges toward a wildfire in the valley.',
+    note: 'I optimized the drone model, built 3D terrain that loops seamlessly, and created some of the visual effects.',
+    image: {
+      src: '/work/usavionix.webp', credit: 'USAvionix',
+      alt: 'A jet drone flying above forested mountain ridges on the USAvionix website.',
+    },
+    article: { title: 'Flight sequence', url: 'https://www.usavionix.com/', label: 'Visit website' },
+    recognition: {
+      organization: 'Awwwards', date: 'Sep 9, 2026',
+      title: 'Site of the Day & Developer Award', url: 'https://www.awwwards.com/sites/usavionix',
+    },
   },
   {
     id: 'ship', name: 'Vercel Ship 2025', year: '2025',

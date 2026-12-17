@@ -28,13 +28,13 @@ export function PortfolioView({ rig, take = 0, lens = true, children }: {
   const gridWorks = works.map(w => {
     const base = { name: w.name, tag: tagFor(w), description: w.description };
     if (w.id === 'kinetic') {
-      const video = w.video!;
+      const video = w.video;
       return { ...base, id: w.id, video, image: { src: video.poster, alt: 'Kinetic Rush film still' } };
     }
     if (w.id === 'frutal') return { ...base, id: w.id,
       image: { src: '/work/destino-frutal.jpg', alt: 'Destino Frutal film still' },
       film: <YouTubeLite id="qyoi00mIv48" poster="/work/destino-frutal.jpg" title="Destino Frutal" playLabel={t.play} /> };
-    return { ...base, id: w.id, image: w.image!, note: w.note!, process: w.process, article: w.article! };
+    return { ...w, tag: base.tag };
   });
   return <>
     <SmoothScroll />

@@ -221,6 +221,16 @@
 }
 .note { font-size: clamp(24px, 2.15vw, 36px); line-height: 1.13; letter-spacing: -.038em; }
 .context, .process { max-width: 62ch; font-size: clamp(16px, 1.2vw, 19px); color: var(--secondary); }
+.recognition {
+  display: grid;
+  justify-self: start;
+  gap: 6px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 14px;
+  font-size: var(--text-base);
+}
+.recognition span:first-child { font: 500 var(--text-sm)/1.4 var(--mono); color: var(--secondary); }
+.recognition svg { vertical-align: -.12em; }
 .inline .end { margin-top: clamp(40px, 6vw, 96px); }
 .end button { margin-left: auto; }
 /* Opening a project: the sheet unfolds down from its bar like a drawer,

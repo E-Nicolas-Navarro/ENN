@@ -9,19 +9,12 @@ import sheet from './Catalog.module.css';
 import styles from './WorkGrid.module.css';
 import { glideBy, jumpBy } from '@/lib/scroll';
 import { KineticBreakdown } from './Kinetic';
+import type { CaseStudy, Clip, Still } from './works';
 
-type Clip = { src: string; poster: string; label: string };
-type Still = { src: string; alt: string; credit?: string };
 type Work = { name: string; description: string; tag: string } & (
   | { id: 'kinetic'; image: Still; video: Clip }
   | { id: 'frutal'; image: Still; film: ReactNode }
-  | {
-      id: 'basement' | 'ship' | 'daylight' | 'until' | 'nextjs-conf' | 'bview';
-      image: Still;
-      note: string;
-      process?: string;
-      article: { title: string; url: string; label?: string };
-    }
+  | CaseStudy
 );
 
 function ProjectImage({ image, thumbnail = false }: { image: Still; thumbnail?: boolean }) {
@@ -123,6 +116,10 @@ function WorkDetail({ work, index, initialView, close }: {
         <p className={styles.context}>{work.description}</p>
         <p className={styles.note}>{work.note}</p>
         {work.process && <p className={styles.process}>{work.process}</p>}
+        {work.recognition && <a className={styles.recognition} href={work.recognition.url} target="_blank" rel="noreferrer">
+          <span>{work.recognition.organization} · {work.recognition.date}</span>
+          <span>{work.recognition.title} <ArrowUpRight aria-hidden size="1em" strokeWidth={1.75} /></span>
+        </a>}
       </div>
     </>}
     <footer className={`${sheet.credit} ${styles.end}`}>
