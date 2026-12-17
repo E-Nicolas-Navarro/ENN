@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import type { MouseEvent } from 'react';
 import type { useSentinel } from './useSentinel';
-import fieldPoster from '@/public/studies/sentinel/v6/portrait.webp';
+import fieldPoster from '@/public/studies/sentinel/v6/cover.webp';
 import poster from '@/public/studies/sentinel/live/v5/poster.webp';
 import styles from './Sentinel.module.css';
 
@@ -14,7 +14,7 @@ export const sentinelPortrait = {
 
 const fieldPortrait = {
   image: fieldPoster,
-  alt: 'Sentinel 04 V6 with two different-sized lenses, a grey canvas hood and pistons between its jaw and harness.',
+  alt: 'Sentinel 04 V6 with two green lenses of different sizes, a grey canvas hood and pistons between its jaw and harness.',
 };
 
 type Props = { rig: ReturnType<typeof useSentinel> };
@@ -38,13 +38,18 @@ export function SentinelStage({ rig, hero = false }: Props & { hero?: boolean })
 
   return <div className={hero ? `${styles.portrait} ${styles.cover}` : styles.portrait}>
     <Image src={portrait.image} alt={portrait.alt}
-      placeholder="blur" sizes={hero ? '(max-width: 760px) 100vw, (max-aspect-ratio: 9/10) 100vw, 60vw' : '(max-width: 700px) 95vw, 70vh'}
+      placeholder="blur" sizes={hero ? '(max-width: 760px) 125vw, (max-aspect-ratio: 9/10) 125vw, 75vw' : '(max-width: 700px) 95vw, 70vh'}
       loading="eager" fetchPriority="high" />
     {!failed && <button type="button" className={styles.stage} data-ready={!!motion} disabled={!motion || paused}
-      aria-label="Focus. Use arrow keys to look around and Enter to focus."
+      aria-label={hero ? 'Sentinel. Use arrow keys to look around and Enter to pulse the lights and trace the contours.'
+        : 'Focus. Use arrow keys to look around and Enter to focus.'}
       onPointerMove={e => point(e, e.pointerType === 'touch' ? 2.4 : undefined)}
       onPointerLeave={e => { if (e.pointerType !== 'touch') motion?.release(); }}
-      onClick={e => { if (e.detail) point(e, 2.4); motion?.inspect(); }}
+      onClick={e => {
+        if (hero) return rig.pulse?.(e.nativeEvent);
+        if (e.detail) point(e, 2.4);
+        motion?.inspect();
+      }}
       onKeyDown={e => {
         const dir = directions[e.key];
         if (dir) { e.preventDefault(); motion?.aim(dir[0], dir[1], 2.4); }

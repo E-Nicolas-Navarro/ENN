@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import type { HeroTake } from '@/lib/sentinel-lens/shot';
 import type { SentinelScene } from '@/lib/sentinel-scene';
 import type { NeuralHood } from '@/lib/sentinel-nedo';
+
+type Scene = SentinelScene & {
+  replay?: (take: HeroTake) => void;
+  pulse?: (event: MouseEvent) => void;
+};
 
 export function useSentinel(active: boolean, presentation: 'hero' | 'study' = 'study') {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -11,7 +17,7 @@ export function useSentinel(active: boolean, presentation: 'hero' | 'study' = 's
   const [wireframe, setWireframe] = useState(false);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [scene, setScene] = useState<SentinelScene | null>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
   const [requestNeural, setRequestNeural] = useState(false);
   const solver = useRef<NeuralHood | null>(null);
   const [neuralState, setNeuralState] = useState<'off' | 'pending' | 'on' | 'unavailable'>('off');
@@ -63,7 +69,7 @@ export function useSentinel(active: boolean, presentation: 'hero' | 'study' = 's
     const target = canvas.current;
     if (!target || !started || !active || failed) return;
     const abort = new AbortController();
-    let instance: SentinelScene | undefined;
+    let instance: Scene | undefined;
     function fail() {
       if (abort.signal.aborted) return;
       setFailed(true);
@@ -173,6 +179,8 @@ export function useSentinel(active: boolean, presentation: 'hero' | 'study' = 's
 
   return {
     canvas, guides, motion: scene?.motion, failed, wind, paused, neuralState, intro,
+    replay: !paused && !failed ? scene?.replay : undefined,
+    pulse: !paused && !failed ? scene?.pulse : undefined,
     wireframe, triangleCount: scene?.triangleCount,
     toggleWireframe: () => setWireframe(value => !value),
     togglePause: () => setPaused(p => !p),

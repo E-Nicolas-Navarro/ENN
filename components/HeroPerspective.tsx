@@ -3,17 +3,9 @@ import { useEffect, useRef } from 'react';
 import { sentinelEye } from '@/lib/sentinel-eye';
 import { portraitCrop } from '@/lib/hero-portrait';
 
-// A tracking block in the portrait's registration language
-// (lib/sentinel-guides.ts). It follows the mouse across the hero and, when
-// the pointer leaves, settles back on the robot's live lens
-// (lib/sentinel-eye.ts). While the two are apart, a dotted sight line joins
-// them: the robot turns towards the pointer and the line shows what it is
-// looking at.
-//
-// Kept light on purpose: a faint X/Y crosshair, a small square with two
-// rings (the outer one turning) and a normalized readout. At rest, with the
-// point on the lens, nothing is drawn. A 2D canvas behind the copy.
-
+// A quiet sight line from the live lens to the copy. Both the reticle and
+// the portrait's measuring guides release as soon as the mouse moves away
+// from the type. The overlay never travels back across the face.
 const INK = '255 245 234'; // #fff5ea
 // Fallback lens position in the 4:5 render (800 × 1000 units), before the
 // first live frame or for the static poster.
@@ -32,9 +24,10 @@ export default function HeroPerspective({ intro }: { intro: 'pending' | 'play' |
   useEffect(() => {
     const node = canvas.current;
     const section = node?.parentElement;
+    const copy = section?.querySelector<HTMLElement>('.hero-person');
     const ctx = node?.getContext('2d');
-    if (!node || !section || !ctx) return;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    if (!node || !section || !copy || !ctx) return;
+    const enabled = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     const font = getComputedStyle(section).getPropertyValue('--mono') || 'monospace';
 
     let width = 0, height = 0, dpr = 1;
@@ -42,10 +35,15 @@ export default function HeroPerspective({ intro }: { intro: 'pending' | 'play' |
     const crop = { x: 0, y: 0, w: 0, h: 0 };
     const vp = { x: 0, y: 0 };
     const target = { x: 0, y: 0 };
-    let pointer = false, placed = false;
-    let raf = 0, last = 0, visible = true, spin = 0;
+    let lines: DOMRect[] = [];
+    let pointer = false, visible = true;
+    let raf = 0, last = 0, spin = 0, strength = 0;
 
     function measure() {
+      if (!enabled.matches) {
+        node!.width = node!.height = 1;
+        return;
+      }
       // The canvas, not the section: it moves with the portrait on scroll.
       const box = node!.getBoundingClientRect();
       dpr = Math.min(devicePixelRatio || 1, 2);
@@ -53,7 +51,7 @@ export default function HeroPerspective({ intro }: { intro: 'pending' | 'play' |
       node!.width = Math.round(width * dpr);
       node!.height = Math.round(height * dpr);
       // Map the eye through the portrait's CSS crop (object-fit: cover).
-      const art = section!.querySelector<HTMLElement>('.hero-sentinel img');
+      const art = section!.querySelector<HTMLElement>('.hero-sentinel canvas + canvas');
       const r = art?.getBoundingClientRect();
       if (r && r.width) {
         Object.assign(crop, portraitCrop(width, r.height, r.width, getComputedStyle(art!).objectPosition));
@@ -61,9 +59,16 @@ export default function HeroPerspective({ intro }: { intro: 'pending' | 'play' |
       } else {
         crop.w = 0;
       }
-      locate();
-      if (!pointer) { target.x = eye.x; target.y = eye.y; }
-      if (!placed) { vp.x = eye.x; vp.y = eye.y; placed = true; }
+      // The copy allows pointer events through to the 3D gaze control.
+      // Measure the actual text, not its 54vw column which overlaps the hood.
+      const block = copy!.getBoundingClientRect();
+      const range = document.createRange();
+      lines = Array.from(copy!.children).flatMap(child => {
+        range.selectNodeContents(child);
+        return Array.from(range.getClientRects())
+          .filter(r => r.width > 1 && r.height > 1)
+          .map(r => new DOMRect(r.left - block.left, r.top - block.top, r.width, r.height));
+      });
     }
 
     // Where the lens is on the hero right now.
@@ -85,11 +90,11 @@ export default function HeroPerspective({ intro }: { intro: 'pending' | 'play' |
       ctx!.font = `500 10px ${font}`;
       ctx!.textBaseline = 'top';
       const { x, y } = vp;
-      // Everything hangs off the gaze: at rest (point on the lens) the hero
-      // stays clean; as the pointer pulls away, the point and its sight line
-      // come up together.
+      // Fade the sight if a tight crop brings the optics close to the type.
       const dx = x - eye.x, dy = y - eye.y, gap = Math.hypot(dx, dy);
-      const sight = Math.min(1, Math.max(0, (gap - 30) / 90)) * fade;
+      const near = Math.max(52, crop.w * .11);
+      const sight = Math.min(1, Math.max(0, (gap - near) / 90)) * fade;
+      sentinelEye.guides = sight;
       if (sight <= 0) return;
       ctx!.lineWidth = 1;
 
@@ -156,59 +161,72 @@ export default function HeroPerspective({ intro }: { intro: 'pending' | 'play' |
 
     function frame(now: number) {
       raf = 0;
-      const dt = Math.min(.05, last ? (now - last) / 1000 : 0);
+      if (!visible || !pointer) return;
+      const dt = Math.min(.05, (now - last) / 1000);
       last = now;
       const start = shown.current;
-      const fade = start === null ? 0 : Math.min(1, Math.max(0, (now - start) / 900));
-      const still = reduced.matches;
-      locate();
-      if (!pointer) { target.x = eye.x; target.y = eye.y; }
-      if (still) {
-        vp.x = eye.x; vp.y = eye.y;
-      } else {
-        // Critically damped follow: quick to start, soft to land.
-        const k = 1 - Math.exp(-dt * (pointer ? 7 : 3.2));
+      if (start !== null && now > start) {
+        locate();
+        const k = 1 - Math.exp(-dt * 10);
         vp.x += (target.x - vp.x) * k;
         vp.y += (target.y - vp.y) * k;
         spin += dt * .35;
+        strength = Math.min(1, strength + dt / .18);
+        draw(strength);
       }
-      draw(fade);
-      // Run while fading in, following, or tracking the turning head.
-      const settled = Math.hypot(target.x - vp.x, target.y - vp.y) < .3;
-      // Keep drawing while the point is out: it tracks the turning head and
-      // its outer ring turns.
-      if (visible && (fade < 1 || !settled || (!still && pointer))) raf = requestAnimationFrame(frame);
+      raf = requestAnimationFrame(frame);
     }
 
-    const wake = () => { if (!raf && visible) { last = 0; raf = requestAnimationFrame(frame); } };
+    function leave() {
+      sentinelEye.guides = 0;
+      if (!pointer) return;
+      pointer = false;
+      cancelAnimationFrame(raf);
+      strength = 0;
+      ctx!.clearRect(0, 0, width, height);
+    }
+
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (!enabled.matches || !visible || e.pointerType !== 'mouse') return leave();
+      const area = copy.getBoundingClientRect();
+      const x = e.clientX - area.left, y = e.clientY - area.top;
+      if (!lines.some(r => x >= r.left - 4 && x <= r.right + 4 && y >= r.top && y <= r.bottom)) return leave();
       const box = node.getBoundingClientRect();
-      pointer = true;
       target.x = e.clientX - box.left;
       target.y = e.clientY - box.top;
-      wake();
+      if (!pointer) {
+        pointer = true;
+        Object.assign(vp, target);
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
     };
-    const leave = () => { pointer = false; target.x = eye.x; target.y = eye.y; wake(); };
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); });
-    const ro = new ResizeObserver(() => { measure(); wake(); });
-    section.addEventListener('pointermove', move);
-    section.addEventListener('pointerleave', leave);
-    reduced.addEventListener('change', wake);
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (!visible) leave();
+    });
+    const resize = () => { leave(); measure(); };
+    const ro = new ResizeObserver(resize);
+    const abort = new AbortController();
+    const { signal } = abort;
+    section.addEventListener('pointermove', move, { signal });
+    section.addEventListener('pointerleave', leave, { signal });
+    section.addEventListener('pointercancel', leave, { signal });
+    window.addEventListener('blur', leave, { signal });
+    window.addEventListener('scroll', leave, { passive: true, signal });
+    copy.addEventListener('animationend', e => {
+      if (e.target === copy.lastElementChild) measure();
+    }, { signal });
+    enabled.addEventListener('change', resize, { signal });
     io.observe(section);
     ro.observe(section);
-    // The portrait's crop settles after layout; re-measure once it has.
-    const settle = setTimeout(() => { measure(); wake(); }, 600);
+    ro.observe(copy);
     measure();
-    wake();
     return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(settle);
+      leave();
+      abort.abort();
       io.disconnect();
       ro.disconnect();
-      section.removeEventListener('pointermove', move);
-      section.removeEventListener('pointerleave', leave);
-      reduced.removeEventListener('change', wake);
     };
   }, []);
 

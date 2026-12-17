@@ -1,12 +1,11 @@
 import {
-  BufferGeometry, Camera, LinearSRGBColorSpace, Mesh, MeshStandardMaterial, PlaneGeometry,
+  BufferGeometry, Camera, Color, LinearSRGBColorSpace, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry,
   Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { fieldContext, loadFieldModel } from './sentinel-model';
 import { renderSize } from './gpu-budget';
 import { portraitCrop } from './hero-portrait';
-import { SentinelMotion, SENTINEL_FIELD } from './sentinel-motion';
+import { SentinelMotion } from './sentinel-motion';
 import { type IntroMode, introState, SETTLED } from './sentinel-intro';
 import { createFabric } from './sentinel-cloth';
 import { bloomVertex, bloomComposite, createAura, createCloud } from './sentinel-cloud';
@@ -16,17 +15,15 @@ import { heroDepth } from './hero-depth';
 import { createFieldRig, type FieldPose } from './sentinel-field-rig';
 import { finish } from './sentinel-finish';
 import { createHoodShadow, tailor } from './sentinel-wardrobe';
+import { createLinework } from './sentinel-lens/linework';
+import { amberFrame, createShot, type HeroTake, portraitCamera, registerOptic } from './sentinel-lens/shot';
 
-async function assembly(name: string, signal: AbortSignal) {
-  const res = await fetch(SENTINEL_FIELD + name + '.glb', { signal });
-  if (!res.ok) throw new Error('Missing Sentinel ' + name);
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await res.arrayBuffer(), '');
-}
-
-export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSignal, overlay?: HTMLCanvasElement | null) {
+export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSignal,
+  overlay?: HTMLCanvasElement | null) {
+  const context = fieldContext(canvas);
   const [body, suit] = await Promise.all([
-    assembly('sentinel', signal),
-    assembly('wardrobe', signal),
+    loadFieldModel('sentinel', signal),
+    loadFieldModel('wardrobe', signal),
   ]);
   signal.throwIfAborted();
   const motion = new SentinelMotion();
@@ -37,7 +34,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
   // The drawing buffer keeps an alpha channel so the aura can read the
   // surfaces' grazing angle back from the finished frame. Every frame ends
   // opaque (see seal), so the page never sees through the canvas.
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
   const gl = renderer.getContext();
   function seal() {
     // Alpha only. Leave the state as three.js believes it to be.
@@ -57,23 +54,32 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     throw new Error(gl.getProgramInfoLog(program) || gl.getShaderInfoLog(vs) || gl.getShaderInfoLog(fs) || 'Field shader');
   };
   const world = new Scene();
+  // Keep the enamel warm. Only the actual light sources borrow the page's signal.
+  const accent = new Color(getComputedStyle(canvas).getPropertyValue('--signal').trim());
   const field = {
+    lampColor: { value: accent }, pulse: { value: new Vector2() },
     hoodTurn: { value: rig.hood }, shoulders: { value: rig.shoulders }, pivot: { value: rig.worldPivot },
     cloth: { value: fabric.cloth }, hemLag: { value: 0 }, introTime: { value: -1 },
     primaryOptic: { value: primary }, secondaryOptic: { value: secondary },
     gaze: { value: new Vector2() }, resolution: { value: new Vector2() },
     showWire: { value: false }, focus: { value: 0 }, sunlight: { value: 0 }, ignite: { value: 1 },
-    clock: { value: 0 },
+    clock: { value: 0 }, feather: { value: 0 },
   };
   const ties = [0, 1].map(() => ({ swing: { value: 0 }, velocity: 0 }));
   let elapsed = 0;
-  // Mouse dwell over the portrait (hero only), for the lock-on guides.
-  let hovering = false, dwell = 0, reveal = 0;
-  if (overlay) {
-    // The guides canvas sits on top, so listen on the stage that holds both.
-    const stage = canvas.parentElement ?? canvas;
-    stage.addEventListener('pointerenter', e => { hovering = e.pointerType === 'mouse'; }, { signal });
-    stage.addEventListener('pointerleave', () => { hovering = false; }, { signal });
+  // The home and the comparison start on the same lens shot. Only the
+  // lab's replay controls can switch back to the original amber assembly.
+  let linework: ReturnType<typeof createLinework> | undefined;
+  const shot = createShot(), film = new PerspectiveCamera();
+  let variant: HeroTake = overlay ? 'lens' : 'original';
+  let reveal = 0;
+  function pulse(event: MouseEvent) {
+    motion.pulse();
+    if (variant === 'original' || !linework || field.showWire.value) return;
+    // Enter/Space have no surface hit. Start at the primary optic instead.
+    if (!event.detail) return linework.press(-1,0);
+    const rect = canvas.getBoundingClientRect();
+    linework.press((event.clientX - rect.left) / rect.width, 1 - (event.clientY - rect.top) / rect.height);
   }
   const shadow = createHoodShadow(suit.scene.getObjectByName('Hood')!, field);
   const lighting = { ...field, ...shadow.uniforms };
@@ -104,15 +110,15 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     });
   }
 
-  // The portrait keeps its authored crop. Only the points can cross the
-  // entire hero; the camera, overlay and optics stay in 4:5 coordinates.
-  const viewport = new Vector4(), frame = new Vector4();
+  // The optical overlays keep the authored 4:5 crop. The sampler can
+  // extend further left while following a moving macro lens.
+  const viewport = new Vector4(), frame = new Vector4(), sampleFrame = new Vector4();
   // On black there is no room to hide the crop: the finished shell is drawn
   // through a window that reaches further left, with the same projection.
   const open = new Vector4();
-  const cloud = createCloud(frame);
+  const cloud = createCloud(sampleFrame);
   // The aura belongs to the cover. The study viewer keeps a clean plate.
-  const aura = overlay ? createAura(frame, primary, secondary) : null;
+  const aura = overlay ? createAura(frame, primary, secondary, accent) : null;
   // The window light's plane, as coating.ts defines it in world space.
   const sunAxis = new Vector3(.476, .874, -.101), near = new Vector3(), far = new Vector3();
   const corner = new Vector2();
@@ -121,18 +127,34 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
   const scan = new ShaderMaterial({
     vertexShader: bloomVertex, fragmentShader: bloomComposite,
     defines: { LOCAL_GLOW: 1 }, depthTest: false, depthWrite: false,
-    uniforms: { bloomBase: { value: null }, scatter: { value: 0 }, frame: { value: frame } },
+    uniforms: { bloomBase: { value: null }, scatter: { value: 0 }, frame: { value: sampleFrame } },
   });
   const portrait = new Mesh(quad, scan);
   screen.add(portrait, cloud.points);
   if (aura) screen.add(aura.points);
   let target: WebGLRenderTarget | undefined;
   let assembling: IntroMode | null = null;
-  function startIntro(mode: IntroMode) {
-    if (!assembling && motion.greet() && !field.showWire.value) assembling = mode;
+  function startIntro(mode: IntroMode, restart = false) {
+    if ((!restart && assembling) || field.showWire.value || !motion.greet(restart)) return;
+    if (variant !== 'original' && !linework) {
+      rig.update(motion);
+      renderer.compile(screen,flat);
+      linework = createLinework({ renderer, world, rig, viewport });
+    }
+    linework?.reset();
+    assembling = mode;
+    glow = reveal = 0;
+  }
+  function replay(next: HeroTake) {
+    variant = next;
+    frameGrains();
+    startIntro('boot', true);
+    draw(0);
   }
   function finishIntro() {
-    if (!assembling) return;
+    if (!assembling && !linework) return;
+    linework?.reset();
+    reveal = 0;
     assembling = null;
     draw(0);
   }
@@ -146,6 +168,11 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
       item.mesh.geometry = enabled ? (item.expanded ??= item.rest.toNonIndexed()) : item.rest;
     }
     draw(0);
+  }
+  function frameGrains() {
+    if (variant === 'amber') amberFrame(sampleFrame,frame);
+    else sampleFrame.copy(frame);
+    cloud.resize(Math.round(sampleFrame.z*canvas.width));
   }
   function resize() {
     const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
@@ -162,7 +189,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     frame.set(viewport.x / size.width, viewport.y / size.height,
       viewport.z / size.width, viewport.w / size.height);
     open.set(0, viewport.y, viewport.x + viewport.z, viewport.w);
-    cloud.resize(viewport.z);
+    frameGrains();
     corner.set(viewport.x, viewport.y);
     aura?.resize(viewport.z, viewport.w);
   }
@@ -184,34 +211,51 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     }
     rig.update(motion);
     fabric.update(seconds, neural);
-    const intro = assembling ? introState(motion.greetingAge, assembling) : SETTLED;
-    if (intro === SETTLED) assembling = null;
+    const age = motion.greetingAge;
+    const lens = variant === 'lens';
+    const take = assembling && lens ? linework : undefined;
+    const intro = assembling && !take ? introState(age, assembling) : SETTLED;
+    if (take ? age >= take.duration : intro === SETTLED) assembling = null;
+    // Same moving camera for both effects. Reframe only the inputs that
+    // use portrait coordinates: the amber sampler, highlights and guides.
+    const scanning = variant !== 'original' && !field.showWire.value && linework?.scanning(age);
+    const view = linework && variant !== 'original' && (assembling || scanning)
+      ? shot(camera,rig.lens,viewport,canvas.width,canvas.height,assembling ? age : linework.duration)
+      : camera;
+    const moving = variant === 'amber' && assembling;
+    const plate = moving ? portraitCamera(film,view,sampleFrame) : camera;
     field.hemLag.value = motion.hemLag.value;
     field.sunlight.value = motion.sunlight;
     field.gaze.value.set(motion.gazeX, motion.gazeY);
     field.focus.value = motion.focus.value;
-    const sampling = assembling && (intro.scatter > 0 || !target);
+    field.pulse.value.set(motion.opticLight.value, motion.panelLight.value).clampScalar(0,1);
+    const sampling = !!assembling && !take && (intro.scatter > 0 || !target);
+    if (moving) {
+      rig.frameOptics(plate);
+      registerOptic(primary,sampleFrame,frame,sampling);
+      registerOptic(secondary,sampleFrame,frame,sampling);
+    }
     field.introTime.value = sampling ? motion.greetingAge : -1;
+    field.feather.value = sampling && moving && viewport.x > 0 ? Math.min(1,5*intro.scatter) : 0;
     field.ignite.value = intro.ignite;
     field.clock.value = elapsed;
-    // "Lock-on": after the pointer has rested on the portrait for a moment,
-    // the intro's registration guides return and lock onto the optics.
-    dwell = hovering ? dwell + dt : 0;
-    const want = !assembling && dwell > 1.2 ? 1 : 0;
-    reveal = want ? Math.min(1, reveal + dt / .55) : Math.max(0, reveal - dt / .35);
-    const lockOn = reveal > 0
-      ? { ...SETTLED, guides: reveal, lock: reveal * reveal * (3 - 2 * reveal) }
-      : SETTLED;
+    // Resting on the model never brings the registration drawing back.
+    reveal = assembling ? 0 : Math.min(sentinelEye.guides, reveal + dt / .36);
+    const lockOn = reveal > 0 ? { ...SETTLED, guides: .72 * reveal } : SETTLED;
     const { x: width, y: height } = field.resolution.value;
     guides?.(width, height, primary, secondary, motion.push.value, assembling ? intro : lockOn);
     if (overlay) { sentinelEye.x = secondary.x; sentinelEye.y = secondary.y; }
     shadow.update(renderer);
+    if (take && assembling) {
+      take.draw(age,view,'opening');
+      return seal();
+    }
     if (sampling) {
       target ??= new WebGLRenderTarget(width, height);
       target.setSize(width, height);
       try {
         renderer.setRenderTarget(target);
-        renderer.render(world, camera);
+        renderer.render(world, plate);
       } finally {
         renderer.setRenderTarget(null);
       }
@@ -220,17 +264,22 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     } else {
       // Once the shell is solid, draw it directly. Keep the last sample
       // still: a head turn must not repaint grains already in flight.
-      renderer.setViewport(open);
-      camera.setViewOffset(viewport.z, viewport.w, -viewport.x, 0, open.z, open.w);
-      renderer.render(world, camera);
-      camera.clearViewOffset();
+      if (moving) {
+        renderer.setViewport(0,0,canvas.width,canvas.height);
+        renderer.render(world,view);
+      } else {
+        renderer.setViewport(open);
+        camera.setViewOffset(viewport.z, viewport.w, -viewport.x, 0, open.z, open.w);
+        renderer.render(world, camera);
+        camera.clearViewOffset();
+      }
     }
     // The aura takes over as the wind dies down, and stays.
     const lit = sampling || field.showWire.value ? 0 : assembling ? Math.max(0, (motion.greetingAge - 2) / 1.6) : 1;
-    glow = lit ? Math.min(1, Math.max(glow, lit)) : 0;
+    glow = lit ? Math.min(1, lens ? glow + dt * 1.6 : Math.max(glow, lit)) : 0;
     if (aura) {
-      if (glow && aura.still) renderer.copyFramebufferToTexture(aura.still, corner);
-      aura.update(elapsed, glow);
+      if (glow && !lens && aura.still) renderer.copyFramebufferToTexture(aura.still, corner);
+      aura.update(elapsed, glow, lens, field.pulse.value.x);
     }
     if (!assembling) {
       if (target) {
@@ -245,8 +294,8 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
       const sun = motion.sunlight;
       const smooth = (a: number, b: number) => { const x = Math.min(1, Math.max(0, (sun - a) / (b - a))); return x * x * (3 - 2 * x); };
       const level = .42 - .92 * sun;
-      near.copy(sunAxis).multiplyScalar(level).project(camera);
-      far.copy(sunAxis).multiplyScalar(level + .2).project(camera);
+      near.copy(sunAxis).multiplyScalar(level).project(plate);
+      far.copy(sunAxis).multiplyScalar(level + .2).project(plate);
       const dx = (far.x - near.x) * .5, dy = (far.y - near.y) * .5 * 1.25, span = Math.hypot(dx, dy) || 1;
       cloud.beam.set(.5 + .5 * near.x, .5 + .5 * near.y, dx / span, dy / span);
       cloud.shaft.set(span / .2, sun > 0 ? smooth(0, .24) * (1 - smooth(.75, 1)) : 0);
@@ -257,6 +306,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     renderer.autoClear = portrait.visible;
     renderer.render(screen, flat);
     renderer.autoClear = true;
+    if (scanning) linework?.draw(age,view,'contact');
     seal();
   }
   function dispose() {
@@ -266,6 +316,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     }
     for (const material of materials) material.dispose();
     target?.dispose();
+    linework?.dispose();
     shadow.dispose();
     fabric.cloth.dispose();
     quad.dispose();
@@ -274,5 +325,5 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     aura?.dispose();
     renderer.dispose();
   }
-  return { motion, draw, resize, dispose, setWireframe, startIntro, finishIntro, triangleCount };
+  return { motion, draw, resize, dispose, setWireframe, startIntro, finishIntro, replay, pulse, triangleCount };
 }

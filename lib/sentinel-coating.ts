@@ -46,7 +46,7 @@ export const fieldVaryings = /* glsl */ `
 export const coatFragment = /* glsl */ `
   ${fieldVaryings}
   uniform bool showWire;
-  uniform float sunlight, introTime;
+  uniform float sunlight, introTime, feather;
   uniform vec4 primaryOptic, secondaryOptic;
   uniform vec2 resolution;
   ${breakup}
@@ -73,8 +73,13 @@ export const coatFragment = /* glsl */ `
       color += window * color * max(1. - color, 0.) * vec3(.51, .32, .13);
     }
     float a = rgba.a;
-    if (introTime >= 0. && !glass) {
-      a = fragmentation(gl_FragCoord.xy / resolution, introTime);
+    if (introTime >= 0.) {
+      vec2 uv = gl_FragCoord.xy / resolution;
+      // At macro scale the face fills the edge of the 4:5 amber plate.
+      // Ease it into the space under the name rather than exposing a cut.
+      float margin = mix(1., smoothstep(.08,.355,uv.x), feather);
+      color *= margin;
+      if (!glass) a = fragmentation(uv, introTime)*margin;
     } else if (!glass) {
       a = grazing;
     }

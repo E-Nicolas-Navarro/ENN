@@ -39,7 +39,8 @@ const fragmentShader = /* glsl */ `
   #ifdef FIELD
     ${coatFragment}
     uniform float ignite, focus, clock;
-    uniform vec2 gaze;
+    uniform vec2 gaze, pulse;
+    uniform vec3 lampColor;
     uniform sampler2D canopy;
     uniform mat4 sunVP;
     float daylight(vec3 pt) {
@@ -82,10 +83,14 @@ const fragmentShader = /* glsl */ `
     #endif
     float survey = smoothstep(178.,190.,stock.z) * exp(-length(axis)*.114);
     float small = smoothstep(181.,191.,stock.z) * exp(-length(axis+vec2(150.,0.))*.19);
-    vec3 amber = vec3(1.,.247,.018);
     #ifdef FIELD
-      // The lenses idle on the same slow breath as the aura.
-      amber *= ignite * (1. + .95 * focus) * (.86 + .14 * sin(clock * 1.3 - .6));
+      // Preserve the hue through the highlight rolloff. The glass and the
+      // small lights respond on separate circuits, not the camera motor.
+      vec3 lamp = lampColor * sqrt(lampColor);
+      vec3 objective = lamp * ignite * (.72 + .25 * focus + 1.44 * pulse.x)
+        * (.93 + .07 * sin(clock * 1.3 - .6));
+    #else
+      vec3 objective = vec3(1.,.247,.018);
     #endif
     if (optical) {
       float key = strip(ray,sun,vec2(.121,.376),.038);
@@ -101,12 +106,17 @@ const fragmentShader = /* glsl */ `
         key = .68*key + arcade * bars * .46;
       #endif
       vec3 coat = mix(vec3(.12,.037,.014), vec3(.054,.144,.143), smoothstep(.02,.8,n.y));
-      coat += survey*amber*.91 + small*amber*.24;
+      coat += survey*objective*.91 + small*objective*.24;
       float a = .112 + .76*key + .55*line + .22*side + edge*.66;
       gl_FragColor = vec4(tone(coat+reflection),clamp(a,0.,1.));
     } else {
       float ao = clamp(visibility,0.,1.);
       vec3 base = clay ? vec3(.45,.44,.421) : enamel;
+      #ifdef FIELD
+        // The GLB's warm emitters have orange enamel too. Change those
+        // inserts only; the ochre calibration marks are paint, not LEDs.
+        if (radiance.r > 0.) base = lamp * .16;
+      #endif
       float m = clay ? .08 : metal;
       float r = clay ? .61 : rough;
       if (!clay) {
@@ -136,18 +146,15 @@ const fragmentShader = /* glsl */ `
         float sunlit = daylight(world);
         vec3 bounce = mix(vec3(.23,.25,.31), vec3(1.18,1.058,.985), sunlit);
         light *= mix(.264, 1., open) * bounce;
-        // Status lights: each group breathes out of step with its neighbours
-        // and now and then one drops out for a few frames, like a relay.
-        float group = floor(world.y * 31.) * 7. + floor(world.x * 19.);
-        float key = fract(sin(group * 12.9898) * 43758.5453);
-        float idle = .74 + .26 * sin(clock * (1.1 + 1.3 * key) + 6.283 * key);
-        float drop = step(.955, fract(key * 7.31 + clock * .17)) * step(.45, fract(clock * 7.));
-        light += radiance * vec3(.91,.32,.095) * ignite * idle * (1. - .8 * drop);
-        light += amber * (survey*.71 + small*.181) * max(.37,ao);
+        float cathode = step(5.,radiance.r);
+        float reply = mix(pulse.y, pulse.x, cathode);
+        float idle = .91 + .09 * sin(clock * 1.3 + cathode);
+        light += lamp * radiance.r * ignite * (.42 * idle + .82 * reply);
+        light += objective * (survey*.71 + small*.181) * max(.37,ao);
       #else
         if (!clay) {
           light += radiance*vec3(.84,.49,.152);
-          light += amber * (survey*.77 + small*.116) * ao;
+          light += objective * (survey*.77 + small*.116) * ao;
         }
       #endif
       // In a lathe mesh both end rings are hidden in the socket and the

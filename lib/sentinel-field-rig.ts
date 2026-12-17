@@ -36,13 +36,20 @@ export function createFieldRig(model: Object3D, pose: FieldPose) {
   const home = new Vector3().fromArray(pose.eye);
   const centre = new Vector3(-.024, -.044, .062);
   const primary = new Vector4(), secondary = new Vector4();
-  const point = new Vector3();
-  function project(target: Vector4, x: number, reach: number) {
+  const lens = new Vector3(), auxiliary = new Vector3(), ndc = new Vector3();
+  function project(target: Vector4, point: Vector3, view: PerspectiveCamera) {
+    ndc.copy(point).project(view);
+    target.set(400 * (1 + ndc.x), 500 * (1 - ndc.y), .5 + ndc.x * .5, .5 + ndc.y * .5);
+  }
+  function frameOptics(view: PerspectiveCamera) {
+    project(primary, lens, view);
+    project(secondary, auxiliary, view);
+  }
+  function optic(point: Vector3, x: number, reach: number) {
     // The optical rail is transverse at y=0. Glass centres are measured in
     // metres from the neutral model, before the GLB's quantisation scale.
     point.set(x, 0, reach).sub(pivot).applyQuaternion(head.quaternion).add(pivot);
-    point.applyQuaternion(orientation).add(model.position).project(camera);
-    target.set(400 * (1 + point.x), 500 * (1 - point.y), .5 + point.x * .5, .5 + point.y * .5);
+    point.applyQuaternion(orientation).add(model.position);
   }
 
   const mechanisms: ((m: SentinelMotion) => void)[] = [];
@@ -103,8 +110,9 @@ export function createFieldRig(model: Object3D, pose: FieldPose) {
     camera.zoom = (1 + .155 * m.push.value) * (1 + .09 * m.depth);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    project(primary, .075, .19684);
-    project(secondary, -.075, .18635);
+    optic(lens, .075, .19684);
+    optic(auxiliary, -.075, .18635);
+    frameOptics(camera);
   }
-  return { camera, hood, shoulders, worldPivot, primary, secondary, actuators, update };
+  return { camera, lens, auxiliary, hood, shoulders, worldPivot, primary, secondary, actuators, update, frameOptics };
 }

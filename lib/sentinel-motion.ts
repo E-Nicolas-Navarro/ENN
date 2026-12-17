@@ -83,6 +83,8 @@ export class SentinelMotion {
   readonly hemLag = new Servo();
   readonly focus = new Servo();
   readonly push = new Servo();
+  readonly opticLight = new Servo();
+  readonly panelLight = new Servo();
   readonly iris = new Servo();
   readonly fins = [new Servo(), new Servo(), new Servo()];
   gazeX = 0;
@@ -93,6 +95,7 @@ export class SentinelMotion {
   private target: { x: number; y: number } | null = null;
   private releaseAt = 0;
   private focusUntil = 0;
+  private lightUntil = -Infinity;
   private greetingAt = -Infinity;
   private lastInput = -Infinity;
 
@@ -107,9 +110,9 @@ export class SentinelMotion {
 
   // Only the cover calls this. Replaying changes the targets, never the
   // pose or the clock: the motors and cloth continue from the current frame.
-  greet() {
-    // Let the light leave the frame before starting another pass.
-    if (this.greetingAge < LIGHT_END) return false;
+  greet(restart = false) {
+    // Only an explicit new take may interrupt the pass already in flight.
+    if (!restart && this.greetingAge < LIGHT_END) return false;
     this.release();
     this.greetingAt = this.time;
     return true;
@@ -125,6 +128,12 @@ export class SentinelMotion {
   inspect() {
     this.lastInput = this.time;
     this.focusUntil = this.time + FOCUS_HOLD;
+  }
+
+  // The cover acknowledges a press without taking control of the camera,
+  // the iris or the gaze. A second tap extends the pulse from its present level.
+  pulse() {
+    this.lightUntil = this.time + .12;
   }
 
   advance(seconds: number) {
@@ -206,6 +215,9 @@ export class SentinelMotion {
   }
 
   private stepOptics(t: number, age: number) {
+    const lit = t < this.lightUntil;
+    this.opticLight.step(lit ? 1 : 0, lit ? 36 : 9);
+    this.panelLight.step(this.opticLight.value, 17);
     // The optical catch and the vents are visible without a click. Reserve
     // the camera push for deliberate inspection, and never double-trigger.
     const manual = t < this.focusUntil;

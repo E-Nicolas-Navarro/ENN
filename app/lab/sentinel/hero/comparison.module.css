@@ -1,0 +1,51 @@
+.controls {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
+  z-index: 2;
+  margin: 0 0 clamp(16px,4svh,52px) 5vw;
+  background: #020403df;
+  border: 1px solid #454945;
+  color: #cecfca;
+  display: flex;
+  font: 460 12px/1 var(--mono);
+  letter-spacing: -.02em;
+}
+.controls button, .controls > span {
+  background: none;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.controls button + button { border-left: 1px solid #454945 }
+/* Reserve the longer "A Original" width so toggling the camera cannot
+   move the control out from under the pointer. */
+.controls button:first-child { min-width: calc(9ch + 42px); }
+.controls b { font-weight: 620; color: #92968f }
+.controls button[aria-pressed=true] { background: var(--fg); color: var(--bg) }
+.controls button[aria-pressed=true] b { color: inherit }
+.controls .match[aria-pressed] { background: transparent; color: var(--muted); }
+.controls .match[aria-pressed=true] { color: var(--signal); }
+.controls button:focus-visible { position: relative; z-index: 1; outline-color: var(--signal) }
+.controls button:not(:disabled):hover { background: var(--signal); color: #000 }
+.controls button:hover b { color: inherit }
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .controls {
+    align-self: start;
+    justify-self: center;
+    margin: 12px 0 0;
+    font-size: 11px;
+  }
+  .controls button { gap: 7px; padding-inline: 12px }
+  .controls button:first-child { min-width: calc(9ch + 31px); }
+  .controls .match span { display: none; }
+}
+@media (max-width: 355px) {
+  .controls button { padding-inline: 8px }
+  .controls button:first-child { min-width: calc(9ch + 23px); }
+}

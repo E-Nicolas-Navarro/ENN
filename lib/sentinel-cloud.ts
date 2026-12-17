@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BufferGeometry, FramebufferTexture, Points, ShaderMaterial, type Texture, Vector2, Vector4,
+  AdditiveBlending, BufferGeometry, type Color, FramebufferTexture, Points, ShaderMaterial, type Texture, Vector2, Vector4,
 } from 'three';
 import type { IntroState } from './sentinel-intro';
 
@@ -232,6 +232,8 @@ const auraVertex = `
 uniform sampler2D still;
 uniform vec4 frame;
 uniform float time, size, span, glow;
+uniform vec3 halo;
+uniform float pulse;
 uniform vec4 primaryOptic, secondaryOptic;
 uniform int columns;
 varying vec3 light;
@@ -255,7 +257,7 @@ void main() {
     float swell = pow(.5 + .5 * sin(time * 1.3 - optic.y * 2.4), 3.);
     near = 2.;
     streak = vec3(1., 0., 1.);
-    light = vec3(1., .4, .09) * glow * (.1 + .2 * swell) * (main ? 1. : .7);
+    light = halo * glow * (.085 + .07 * swell + .21 * pulse) * (main ? 1. : .7);
     gl_PointSize = span * (main ? .3 : .21) * (1. + .12 * swell);
     gl_Position = vec4((frame.xy + optic * frame.zw) * 2. - 1., 0., 1.);
     return;
@@ -332,12 +334,13 @@ void main() {
   gl_FragColor = vec4(light * taper * mix(1., blur, near), .5);
 }`;
 
-export function createAura(frame: Vector4, primaryOptic: Vector4, secondaryOptic: Vector4) {
+export function createAura(frame: Vector4, primaryOptic: Vector4, secondaryOptic: Vector4, accent: Color) {
   const geometry = new BufferGeometry();
   let still: FramebufferTexture | undefined;
   const uniforms = {
     still: { value: null as Texture | null }, frame: { value: frame }, time: { value: 0 },
     glow: { value: 0 }, columns: { value: 0 }, size: { value: 1 }, span: { value: 1 },
+    halo: { value: accent.clone().convertLinearToSRGB() }, pulse: { value: 0 },
     primaryOptic: { value: primaryOptic }, secondaryOptic: { value: secondaryOptic },
   };
   const material = new ShaderMaterial({
@@ -360,10 +363,13 @@ export function createAura(frame: Vector4, primaryOptic: Vector4, secondaryOptic
       uniforms.still.value = still;
     },
     get still() { return still; },
-    update(time: number, glow: number) {
+    update(time: number, glow: number, opticsOnly = false, pulse = 0) {
+      // Only the amber take has drifting dust. Lens keeps the two halos.
+      geometry.setDrawRange(0, opticsOnly ? 2 : uniforms.columns.value ** 2 * 1.25);
       points.visible = glow > 0 && !!still;
       uniforms.time.value = time;
       uniforms.glow.value = glow;
+      uniforms.pulse.value = pulse;
     },
     dispose() { geometry.dispose(); material.dispose(); still?.dispose(); },
   };
