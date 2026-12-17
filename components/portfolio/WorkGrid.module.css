@@ -1,5 +1,4 @@
 .grid {
-  --mono: 'Geist Mono', ui-monospace, monospace;
   --stroke: var(--rule) solid var(--line);
   --hud: #fff5ea;
   --inset: min(3vw, 48px);
@@ -29,7 +28,7 @@
   height: auto;
   aspect-ratio: 1600/676;
   object-fit: cover;
-  background: #111;
+  background: var(--panel);
   border-bottom: var(--stroke);
   pointer-events: none;
 }
@@ -38,12 +37,13 @@
   grid-template-columns: 72px 1fr 1fr 200px;
   align-items: center;
   min-height: 120px;
-  font: 500 12px/1.45 var(--mono);
+  font: 500 var(--text-sm)/1.45 var(--mono);
   text-transform: uppercase;
 }
 .feature .row { min-height: 96px; }
 .listed .row[aria-expanded=false] {
-  grid-template-columns: min(16vw, 256px) 1.12fr 1fr 154px;
+  /* Keep the longest project label and its year on the same line. */
+  grid-template-columns: min(16vw, 256px) 1.12fr 1fr 198px;
   column-gap: min(2vw, 32px);
   position: relative;
   padding-block: 20px;
@@ -55,7 +55,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16/9;
-  background: #111;
+  background: var(--panel);
 }
 .still img {
   object-fit: cover;
@@ -72,8 +72,8 @@
   width: 16px;
   height: 16px;
   background: rgb(255 255 255 / .2);
-  color: #fff;
-  font: 500 10px/1.1 Geist, sans-serif;
+  color: var(--fg);
+  font: 500 var(--text-xs)/1.1 var(--sans);
 }
 .index::before {
   content: '';
@@ -88,7 +88,7 @@
 }
 .name {
   padding: 18px 20px 18px 0;
-  font: 800 clamp(26px,3vw,46px)/.98 Geist, sans-serif;
+  font: 800 clamp(26px,3vw,46px)/.98 var(--sans);
   letter-spacing: -.045em;
 }
 .listed .name {
@@ -96,28 +96,41 @@
   text-wrap: balance;
 }
 .listed .name, .listed .description { padding: 0; }
-.row b { color: var(--signal); font-weight: 400; }
+/* The same down-right arrow that leads here from the hero. Both icons
+   occupy one fixed slot so even a two-line name stays perfectly still. */
+.mark {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  vertical-align: -.055em;
+  width: .82em;
+  height: .82em;
+  color: var(--signal);
+}
+.mark svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-width: 2.35; }
+.mark svg:first-child { opacity: calc(1 - var(--selected, 0)); }
+.mark svg + svg { opacity: var(--selected, 0); }
 .description {
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  font: 500 12px/1.1 var(--tech, 'Chakra Petch', monospace);
+  font: 500 var(--text-sm)/1.1 var(--tech);
   text-transform: none;
-  color: #fff;
+  color: var(--fg);
   padding: 18px 24px 18px 0;
   max-width: 428px;
 }
 .description strong { font-weight: 700; }
-.tag { justify-self: end; border: 1px solid currentColor; font-size: 11px; padding: 5px 9px; margin-right: 4px; }
+.tag { justify-self: end; border: 1px solid currentColor; font-size: var(--text-xs); padding: 5px 9px; margin-right: 4px; }
 .feature .tag { margin-right: 18px; }
 .row[aria-expanded=true] {
   min-height: 56px;
   grid-template-columns: 1fr auto;
   padding: 0 max(16px, 5vw - 30px);
-  border-bottom: 1px solid #43433f;
+  border-bottom: 1px solid var(--hairline);
 }
 .close { display: flex; align-items: center; gap: 14px; }
-.close b { font: 400 27px/1 Geist, sans-serif; }
+.close svg { color: var(--signal); }
 .breakdown { border-top: var(--stroke); }
 .breakdown .label {
   display: flex;
@@ -126,7 +139,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 16px 18px;
-  font: 500 11px/1.4 var(--mono);
+  font: 500 var(--text-xs)/1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: .04em;
   border-bottom: var(--stroke);
@@ -137,61 +150,50 @@
   position: relative;
   aspect-ratio: 16/10;
   padding-bottom: 24px;
-  background: radial-gradient(ellipse closest-side, #242729, transparent);
+  background: radial-gradient(ellipse closest-side, var(--faint), transparent);
 }
 .thumbs button + button { border-left: var(--stroke); }
 .caption {
   position: absolute;
   bottom: 9px;
   left: 12px;
-  font: 500 10px/1 var(--mono);
+  font: 500 var(--text-xs)/1 var(--mono);
   text-transform: uppercase;
 }
+/* Only isolate the preview and its mark. Keyboard wins over a parked mouse. */
+.row:focus-visible { --selected: 1; }
+.grid:has(.row[aria-expanded=false]:focus-visible) .row:not(:focus-visible) :is(.still, .mark) {
+  filter: grayscale(1);
+  opacity: .62;
+}
 @media (hover: hover) and (pointer: fine) {
-  .grid:not(:has(.row:focus-visible)) .row:hover .name,
+  /* Include the one-pixel separator so crossing it doesn't flash every thumbnail. */
+  .grid:not(:has(.row:focus-visible)) .listed:hover > .row[aria-expanded=false] { --selected: 1; }
+  .grid:not(:has(.row:focus-visible)):has(.listed:hover > .row[aria-expanded=false])
+    .listed:not(:hover) .row :is(.still, .mark) {
+    filter: grayscale(1);
+    opacity: .62;
+  }
   .label:hover strong, .thumbs button:hover, .row:hover .close { color: var(--signal); }
 }
-
-/* Project names register like Sentinel's 3D intro; the + ignites like its eyes. */
-.slip { position: relative; display: inline-block; }
-.band {
-  position: absolute;
-  inset: 0;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  /* Six equal horizontal slices of the line box. */
-  clip-path: inset(calc(var(--i) * 100% / 6) 0 calc((5 - var(--i)) * 100% / 6) 0);
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .grid:not(:has(.row:focus-visible)) .row:hover .slipBase { animation: slip-hide .56s linear both; }
-  .grid:not(:has(.row:focus-visible)) .row:hover .band { animation: slip-register .56s both; }
-  .grid:not(:has(.row:focus-visible)) .row:hover .name b { animation: name-ignite .62s cubic-bezier(.2,.8,.2,1) .34s both; }
-}
-@keyframes slip-hide {
-  from, 99% { opacity: 0; }
-  to { opacity: 1; }
-}
-/* Align (0–45%), small correction (45–62%), lock, then colour returns. */
-@keyframes slip-register {
-  from { opacity: 1; transform: translateX(var(--x)); color: #6f6f6b; animation-timing-function: cubic-bezier(.3,.6,.3,1); }
-  45% { transform: translateX(calc(var(--x) * .08)); animation-timing-function: ease-in-out; }
-  55% { transform: translateX(calc(var(--x) * -.45)); color: #6f6f6b; animation-timing-function: ease-out; }
-  70% { transform: none; }
-  88% { color: currentColor; }
-  99% { opacity: 1; transform: none; }
-  to { opacity: 0; transform: none; }
-}
-@keyframes name-ignite {
-  from { text-shadow: 0 0 0 transparent; }
-  18% { text-shadow: 0 0 .22em color-mix(in srgb, var(--signal) 90%, transparent), 0 0 .6em color-mix(in srgb, var(--signal) 50%, transparent); }
-  to { text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* Fit the whole shot to the guides instead of cropping the edge of a UI. */
+  .row .still { transform: scale(.95); transition: opacity 150ms ease, transform 250ms var(--out); }
+  .grid:not(:has(.row:focus-visible)) .listed:hover .row .still,
+  .row:focus-visible .still { transform: none; }
+  .mark svg { transition: opacity 125ms ease; }
+  .mark svg + svg {
+    transform: translate(-15%, -15%);
+    transition: opacity 125ms ease, transform 200ms var(--out);
+  }
+  .listed:hover .mark svg + svg, .row:focus-visible .mark svg + svg { transform: none; }
+  .grid:has(.row:focus-visible) .row :is(.still, .mark svg, .measure) { transition: none; }
 }
 
 /* Within the existing ENN rails, align the sheet with the hero's 5vw inset. */
 .grid .inline { --margin: max(16px, 5vw - 30px); }
 .role { grid-area: 2 / 1 / 3 / 4; }
-.role h4 { margin-bottom: 12px; font-size: 20px; line-height: 1.2; letter-spacing: -.035em; }
+.role h4 { margin-bottom: 12px; font-size: var(--text-lg); line-height: 1.2; letter-spacing: -.035em; }
 .role p { max-width: 26ch; color: var(--secondary); }
 .film { grid-area: 2 / 4 / 3 / -1; }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 1600/676; }
@@ -199,7 +201,7 @@
 /* Inside the study's own grid: full width, before its closing statement. */
 .reel { grid-column: 1 / -1; margin: clamp(40px, 6vw, 96px) 0 0; }
 .reel video { display: block; width: 100%; height: auto; aspect-ratio: 1440/812; background: #000; }
-.reel figcaption { margin-top: 12px; font: 400 12px/1.5 var(--mono); }
+.reel figcaption { margin-top: 12px; font: 400 var(--text-sm)/1.5 var(--mono); }
 .artwork { grid-area: 2 / 1 / 3 / 8; margin: 0; }
 .artwork figcaption {
   display: flex;
@@ -207,7 +209,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-top: 12px;
-  font: 400 12px/1.5 var(--mono);
+  font: 400 var(--text-sm)/1.5 var(--mono);
 }
 .artwork figcaption span:last-child { color: var(--secondary); }
 .story {
@@ -281,9 +283,9 @@
   .listed .still { grid-area: 1 / 1 / 2 / -1; margin-bottom: 6px; }
   .listed .description { grid-column: 1 / -1; max-width: none; }
   .row[aria-expanded=false] > span { padding: 0; }
-  .row[aria-expanded=true] { font-size: 11px; }
+  .row[aria-expanded=true] { font-size: var(--text-xs); }
   .close { gap: 6px; }
-  .name, .listed .name { font-size: clamp(24px, 7.1vw, 34px); display: flex; justify-content: space-between; }
+  .name, .listed .name { font-size: clamp(24px, 7.1vw, 34px); display: flex; justify-content: space-between; align-items: center; gap: .06em; }
   .thumbs button { aspect-ratio: 4/3; }
   .caption { bottom: 7px; left: 8px; }
 }
@@ -299,28 +301,29 @@
     inset: 0 -1px;
     border-inline: 1px solid var(--active);
     pointer-events: none;
-    opacity: 0;
+    opacity: var(--selected, 0);
   }
   .measure::before, .measure::after {
     content: '';
     position: absolute;
-    inset-inline: -2px;
-    height: 3px;
-    background: linear-gradient(to right, var(--hud) 3px, transparent 3px calc(100% - 3px), var(--hud) 0);
+    inset-inline: -1px;
+    height: 9px;
+    border-inline: 2px solid var(--signal);
+    background: linear-gradient(to right, var(--signal) 7px, transparent 7px calc(100% - 7px), var(--signal) 0) no-repeat;
+    background-size: 100% 2px;
   }
-  .measure::before { top: -2px; }
-  .measure::after { bottom: -2px; }
+  .measure::before { top: -1px; }
+  .measure::after { bottom: -1px; background-position: bottom; }
   .measure i {
     position: absolute;
-    font: 500 10px/1 var(--mono);
+    font: 500 var(--text-xs)/1 var(--mono);
     color: var(--hud);
   }
   .measure i::after { content: attr(data-v); }
-  .readTL { left: 6px; top: 5px; }
-  .readTR { right: 6px; top: 5px; }
-  .readBR { right: 6px; bottom: 5px; }
+  .readTL { left: 12px; top: 5px; }
+  .readTR { right: 12px; top: 5px; }
+  .readBR { right: 12px; bottom: 5px; }
 
-  .row:focus-visible .measure { opacity: 1; }
   .grid .row[aria-expanded=false]:focus-visible { outline: none; }
   .row:focus-visible .name { outline: 2px solid var(--signal); outline-offset: 3px; }
   .listed:has(> .row[aria-expanded=false]:focus-visible) { border-color: var(--active); }
@@ -330,14 +333,11 @@
 @media (min-width: 661px) and (hover: hover) and (pointer: fine) {
   /* Only one measurement at a time. A keyboard selection takes priority
      over a parked mouse; leaving a row clears its marks immediately. */
-  .grid:not(:has(.row:focus-visible)) .row:hover .measure {
-    opacity: 1;
+  .grid:not(:has(.row:focus-visible)) .listed:hover:has(> .row[aria-expanded=false]) .measure {
     transition: opacity 150ms ease;
   }
-  .grid:not(:has(.row:focus-visible)) .listed:has(> .row[aria-expanded=false]:hover) {
-    border-color: var(--active);
-  }
-  .grid:not(:has(.row:focus-visible)) .listed:has(> .row[aria-expanded=false]:hover) + .listed {
+  .grid:not(:has(.row:focus-visible)) .listed:hover:has(> .row[aria-expanded=false]),
+  .grid:not(:has(.row:focus-visible)) .listed:hover:has(> .row[aria-expanded=false]) + .listed {
     border-top-color: var(--active);
   }
 }

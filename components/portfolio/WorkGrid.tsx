@@ -1,8 +1,8 @@
 'use client';
-import { ArrowUpRight, ArrowUp } from 'lucide-react';
+import { ArrowDownRight, ArrowUp, ArrowUpRight, Plus, X } from 'lucide-react';
 
 import Image from 'next/image';
-import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Frutal, TruckMatte, number } from './Frutal';
 import sheet from './Catalog.module.css';
@@ -23,19 +23,6 @@ type Work = { name: string; description: string; tag: string } & (
       article: { title: string; url: string; label?: string };
     }
 );
-
-// Same language as Sentinel's 3D intro (lib/sentinel-cloud.ts, registeredUV):
-// the name is cut into horizontal bands that start out of register and in
-// gray, snap back with one small correction, then the colour returns.
-// Band offsets in em; the quiet rows stay put, as in the shader.
-const SLIP = [-.16, .07, 0, .21, -.09, .13];
-function SlipName({ text }: { text: string }) {
-  return <span className={styles.slip}>
-    <span className={styles.slipBase}>{text}</span>
-    {SLIP.map((x, i) => <span key={i} aria-hidden="true" className={styles.band}
-      style={{ '--i': i, '--x': `${x}em` } as CSSProperties}>{text}</span>)}
-  </span>;
-}
 
 function ProjectImage({ image, thumbnail = false }: { image: Still; thumbnail?: boolean }) {
   return <span className={styles.still}>
@@ -179,6 +166,8 @@ export default function WorkGrid({ works }: { works: Work[] }) {
     const source = document.getElementById(origin.current.id);
     if (!source) return;
     source.focus({ preventScroll: true });
+    // The row can still have focus, but its measurement marks just remounted.
+    measureRow(source);
     // The sheet leaves at once; the row stays where it is, then glides back
     // to where it was when it was opened.
     const top = Math.max(0, Math.min(origin.current.top, window.innerHeight - 60));
@@ -192,21 +181,23 @@ export default function WorkGrid({ works }: { works: Work[] }) {
       const expanded = active?.id === work.id;
       const panel = `work-${work.id}`;
       const title = `View project: ${work.name}`;
-      return <article key={work.id} className={styles.listed}
+      return <article key={work.id} className={styles.listed} onPointerEnter={e => measureRow(e.currentTarget)}
         aria-label={work.name} onKeyDown={e => {
           if (expanded && !e.defaultPrevented && e.key === 'Escape') close();
         }}>
         <button className={styles.row} id={`open-${work.id}`} aria-expanded={expanded} aria-controls={panel}
           aria-label={expanded ? `Close: ${work.name}` : title}
-          onPointerEnter={e => measureRow(e.currentTarget)} onFocus={e => measureRow(e.currentTarget)}
+          onFocus={e => measureRow(e.currentTarget)}
           onClick={e => expanded ? close() : open(e, work.id)}>
           {expanded ? <>
             <span>{work.name} — {work.tag}</span>
-            <span className={styles.close}>Close <b aria-hidden="true">×</b></span>
+            <span className={styles.close}>Close <X aria-hidden="true" size={20} /></span>
           </> : <>
             <ProjectImage image={work.image} thumbnail />
             <Measure />
-            <span className={styles.name}><SlipName text={work.name} /> <b aria-hidden="true">+</b></span>
+            <span className={styles.name}>{work.name}{' '}
+              <span className={styles.mark} aria-hidden="true"><Plus /><ArrowDownRight /></span>
+            </span>
             <span className={styles.description}>
               <span className={styles.index}>{index + 1}</span>
               <span>{studio(work.description)}</span>
