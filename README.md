@@ -25,9 +25,11 @@ The home page opens on the V5 field portrait. Move the pointer or use the arrow 
 
 The default Three.js/WebGL2 rig does not require WebGPU. Reduced motion starts paused; a still is available without WebGL2. NeDO loads separately and needs WebGPU. See [V5 controls, checks and export](assets/sentinel-study/v5/README.md) and the [earlier V4 study and cloth credits](assets/sentinel-study/v4/README.md).
 
-## 3D experiment
+## 3D experiments
 
-- `components/KnifeExperiment.tsx`: separate section after selected work, loads the knife only on Explore in 3D. Closing or scrolling away unmounts/disposes it.
+Cut study (`KnifeExperiment`) and Baked light (`LightmapExperiment`) are temporarily off the homepage. Both components and their assets are kept for reuse.
+
+- `components/KnifeExperiment.tsx`: loads the knife only on Explore in 3D. Closing or scrolling away unmounts/disposes it.
 - `assets/models/knife.glb`: original full-resolution export, left unchanged.
 - `public/models/knife-web.glb`: preserved 2K variant, approximately 3.43 MB.
 - `public/models/knife-low.glb`: active 1K variant, approximately 2.7 MB. Its three maps are KTX2 UASTC with mip chains (converted in B-View, optimize tab: ktx2, UASTC, mipmaps), so they stay compressed in GPU memory. `node scripts/optimize-knife.mjs --low` rebuilds the PNG/JPEG intermediate; run it through B-View again afterwards. The transcoder lives in `public/basis/`.

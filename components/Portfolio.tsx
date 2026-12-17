@@ -1,7 +1,5 @@
 'use client';
 import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
-import KnifeExperiment from './KnifeExperiment';
-import LightmapExperiment from './LightmapExperiment';
 import { SentinelStage } from './Sentinel';
 import { useSentinel } from './useSentinel';
 import AnimatedLogo from './AnimatedLogo';
@@ -52,8 +50,6 @@ export default function Portfolio() {
       <section id="work" className="work-section"><span className="label">[01] {t.work}</span><div className="section-intro"><h2>{t.projects}</h2><p>{t.projectNote}</p></div>
         <WorkGrid works={gridWorks} />
       </section>
-      <KnifeExperiment />
-      <LightmapExperiment />
       <section id="about" className="about-section">
         <span className="label">[02] {t.about}</span>
         <h2>{bio.question}</h2>
