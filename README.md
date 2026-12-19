@@ -50,7 +50,11 @@ Three.js `WebGPURenderer` loads glTF and renders PBR materials. **vgpu** provide
 
 ## Content and permissions
 
-Draft copy reflects Enzo's descriptions, with studio/team credit and no contribution percentages. No third-party project media included; publication permissions and detailed credits remain pending. EN/ES choice is local to the browser. LinkedIn and ArtStation are real supplied profile links.
+[Selected work](/#work) uses the same numbered index for all nine projects. Each row opens on the result, with credits and a link to the project. Thumbnails are still images. Hover and keyboard focus highlight the row without requesting a video.
+
+**Kinetic Rush** links each detail to a frame in the final shot. **Passes** keeps the same playback position. **Destino Frutal** includes a clay/render comparison, a turntable and the short film. Players mount only when their view is selected. YouTube loads only on play.
+
+Studio work uses the existing credited stills. Keep new recordings, export tests and client working files out of the public build unless approved for release. See the [content brief](docs/content-brief.md) for sources and attribution.
 
 ## Validation and limits
 

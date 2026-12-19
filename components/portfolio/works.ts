@@ -1,13 +1,42 @@
 // Project content for the "Selected work" grid. One entry per project. Sources
 // and attribution limits for each case live in docs/content-brief.md.
 export type Still = { src: string; alt: string; credit?: string };
-export type Clip = { src: string; poster: string; label: string };
+/** Pause points are zero-based frames in the local cut, not the source scene. */
+export type Sequence = {
+  src: string;
+  poster?: string;
+  audio?: true;
+  fps: 24 | 30;
+  frameCount: number;
+  label: string;
+  width: number;
+  height: number;
+  marks: { name: string; frame: number; start: number }[];
+};
 type Article = { title: string; url: string; label?: string };
+type Pass = { name: string; note: string };
+
+export type Study = { name: string; caption: string; credit: string } & (
+  | { kind: 'video'; sequence: Sequence; loop?: true }
+  | { kind: 'passes'; sequence: Sequence; layers: [Pass, Pass, Pass, Pass]; matchesResult?: true }
+  | { kind: 'still' | 'truck' | 'compare' | 'details' }
+  | { kind: 'film'; youtube: string }
+);
 
 export type CaseStudy = {
-  id: 'basement' | 'usavionix' | 'ship' | 'until' | 'daylight' | 'nextjs-conf' | 'bview';
+  id: 'usavionix' | 'kinetic' | 'frutal' | 'basement' | 'ship' | 'until' | 'daylight' | 'nextjs-conf' | 'bview';
+  name: string;
+  kind: string;
+  /** Missing years are still to be confirmed by Nico. */
+  year?: string;
+  /** The artist’s contribution at a glance. The full context stays in the open project. */
+  summary: string;
+  description: string;
   image: Still;
   article: Article;
+  website?: string;
+  /** Each project opens on its result. Optional studies share that same viewer. */
+  studies: [Study & { name: 'Result' }, ...Study[]];
   /** Recognition for the site as a whole, not an individual credit. */
   recognition?: { organization: string; date: string; title: string; url: string };
   /** Nico's own contribution. */
@@ -16,53 +45,29 @@ export type CaseStudy = {
   process?: string;
 };
 
-type Entry = {
-  name: string;
-  /** Kind of work; rendered as "kind / year". */
-  kind: string;
-  /** Missing years are still to be confirmed by Nico. */
-  year?: string;
-  /** Project context: what it is and who made it. */
-  description: string;
-} & (CaseStudy | { id: 'kinetic'; video: Clip } | { id: 'frutal'; breakdown: string });
+// The film and its four render passes share a timeline, including pause points.
+const chase = {
+  fps: 24, frameCount: 120,
+  marks: [
+    { name: 'Lab', frame: 18, start: 0 },
+    { name: 'Corridor', frame: 67, start: 1.8 },
+    { name: 'Street', frame: 110, start: 3.5 },
+  ],
+} satisfies Pick<Sequence, 'fps' | 'frameCount' | 'marks'>;
 
-export const works: Entry[] = [
-  {
-    id: 'kinetic', name: 'Kinetic Rush', year: '2024',
-    kind: 'Personal',
-    description: 'Made for Kinetic Rush, Pwnisher’s 3D community challenge. The run-cycle animation was provided; the environment, lighting and render are mine: out of the lab, down the corridor and into the street.',
-    video: {
-      src: '/work/kinetic-rush.mp4', poster: '/work/kinetic-rush.jpg',
-      label: 'Kinetic Rush: a character chases a small walking box robot through a lab and out into the street.',
-    },
-  },
-  {
-    id: 'frutal', name: 'Destino Frutal', year: '2024',
-    kind: 'Short film',
-    description: 'Animated short made in Blender together with Franco Camargo. I modeled, built many of the materials and shared part of the direction. Full credits at the end of the film.',
-    breakdown: 'Truck breakdown: modeling and materials',
-  },
-  {
-    id: 'basement', name: 'basement.studio',
-    kind: '3D environment',
-    description: 'We recreated our Mar del Plata office as an interactive 3D space for the web, drawing on the low-poly look of PS2 games.',
-    note: 'I worked on modeling and optimizing the environment. I laid out custom UVs, reviewed texel density, grouped materials into atlases and baked the lighting into lightmaps.',
-    process: 'Lightmaps and ambient occlusion let us keep soft shadows without recalculating them every frame. We compressed textures with KTX2 and geometry with Draco to reduce the download size.',
-    image: {
-      src: '/work/basement-home.webp',
-      alt: 'The basement.studio homepage with the navigation above the 3D office, staircase, arcade cabinet and screens.',
-    },
-    article: { title: 'New Digital HQ', url: 'https://basement.studio/post/new-digital-hq-pt-1' },
-  },
+export const works: CaseStudy[] = [
   {
     id: 'usavionix', name: 'USAvionix', year: '2026',
     kind: 'Terrain & VFX',
-    description: 'Our team at basement.studio built the site around a single flight. As you scroll, a drone banks over mountain ridges toward a wildfire in the valley.',
-    note: 'I optimized the drone model, built 3D terrain that loops seamlessly, and created some of the visual effects.',
+    summary: 'I built the looping terrain, optimized the drone model and contributed to the VFX.',
+    description: 'For USAvionix, our team at basement.studio built the site around a single flight. As you scroll, a drone banks over mountain ridges toward a wildfire in the valley.',
+    note: 'I built a mountain range that repeats without a visible seam.',
+    process: 'I also optimized the drone model for the web and created some of the flight effects.',
     image: {
       src: '/work/usavionix.webp', credit: 'USAvionix',
       alt: 'A jet drone flying above forested mountain ridges on the USAvionix website.',
     },
+    studies: [{ name: 'Result', caption: 'Flight sequence', credit: 'Image: USAvionix', kind: 'still' }],
     article: { title: 'Flight sequence', url: 'https://www.usavionix.com/', label: 'Visit website' },
     recognition: {
       organization: 'Awwwards', date: 'Sep 9, 2026',
@@ -70,50 +75,156 @@ export const works: Entry[] = [
     },
   },
   {
+    id: 'kinetic', name: 'Kinetic Rush', year: '2024',
+    kind: 'Personal',
+    summary: 'I built and lit the lab, corridor and street around a supplied run cycle.',
+    description: 'For Pwnisher’s Kinetic Rush challenge, every artist started with the same run cycle. I had five seconds to take the chase outside.',
+    note: 'I built, lit and rendered the lab, the corridor and the street.',
+    process: 'The lab glows red. The corridor falls into shadow before the runner bursts into daylight. Those shifts in light separate the three spaces in one continuous shot.',
+    image: {
+      src: '/work/kinetic-rush.jpg',
+      alt: 'A runner and a box robot pass a red laboratory on their way to the street.',
+    },
+    studies: [
+      {
+        name: 'Result', caption: 'Final shot · 5 seconds', credit: 'Kinetic Rush · 2024', kind: 'video', loop: true,
+        sequence: {
+          ...chase, src: '/work/kinetic-rush.mp4', width: 1600, height: 676,
+          label: 'Kinetic Rush: a character chases a small walking box robot through a lab and out into the street.',
+        },
+      },
+      {
+        name: 'Passes', caption: 'Render passes', credit: 'Kinetic Rush · 2024', kind: 'passes', matchesResult: true,
+        layers: [
+          { name: 'Final', note: 'The finished render with materials, light and haze.' },
+          { name: 'Light', note: 'Light and shadow alone reveal the path of the sun.' },
+          { name: 'Clay', note: 'A gray render to check the shapes and scale of the set.' },
+          { name: 'Wireframe', note: 'The topology of the buildings, props and climbing plants.' },
+        ],
+        sequence: {
+          ...chase, src: '/work/kinetic-passes.mp4', poster: '/work/kinetic-passes.webp',
+          width: 2560, height: 1080,
+          label: 'The final render, lighting, clay and wireframe passes of the same chase.',
+        },
+      },
+      { name: 'Details', caption: 'Inside the shot', credit: 'Kinetic Rush · 2024', kind: 'details' },
+      {
+        name: 'Making of', caption: 'Making of · with sound', credit: 'Kinetic Rush · 2024', kind: 'video',
+        sequence: {
+          src: '/work/kinetic-reel.mp4', poster: '/work/kinetic-reel.jpg', audio: true,
+          width: 1280, height: 720, fps: 30, frameCount: 1078,
+          label: 'Making of Kinetic Rush: the character rig, scientists, gray set and final street shot.',
+          marks: [
+            { name: 'Chase', frame: 94, start: 0 },
+            { name: 'Cast', frame: 394, start: 6.3 },
+            { name: 'Sets', frame: 811, start: 18.5 },
+          ],
+        },
+      },
+    ],
+    article: { title: 'Kinetic Rush', url: 'https://kineticrush.createwithclint.com/', label: 'View challenge' },
+  },
+  {
+    id: 'frutal', name: 'Destino Frutal', year: '2024',
+    kind: 'Short film',
+    summary: 'I modeled the truck, made its worn materials and co-directed the short with Franco Camargo.',
+    description: 'Franco Camargo and I made Destino Frutal in Blender. The full credits are at the end of the film.',
+    note: 'I modeled the truck, made many of its materials and co-directed the short.',
+    process: 'Before I added rust and chipped paint, the truck had to have character in plain gray. The round headlights and narrow grille give it a face.',
+    image: {
+      src: '/work/destino-frutal.jpg',
+      alt: 'The green fruit truck on the title card for the short film Destino Frutal.',
+    },
+    studies: [
+      { name: 'Result', caption: 'Truck study', credit: 'Destino Frutal · 2024', kind: 'truck' },
+      { name: 'Compare', caption: 'Drag to compare clay and final render', credit: 'Destino Frutal · 2024', kind: 'compare' },
+      {
+        name: 'Turntable', caption: 'From clay to the cab interior', credit: 'Destino Frutal · 2024', kind: 'video', loop: true,
+        sequence: {
+          src: '/work/frutal-truck-turntable.mp4', poster: '/work/frutal-truck-turntable.jpg',
+          width: 1440, height: 812, fps: 30, frameCount: 630,
+          label: 'The truck turns on a black stage: gray clay model, UV checker, final materials, then the cab interior.',
+          marks: [
+            { name: 'Clay', frame: 63, start: 0 },
+            { name: 'Paint', frame: 259, start: 6.1 },
+            { name: 'Cab', frame: 442, start: 10 },
+          ],
+        },
+      },
+      { name: 'Film', caption: 'Short film · full credits', credit: 'With Franco Camargo', kind: 'film', youtube: 'qyoi00mIv48' },
+    ],
+    article: { title: 'Destino Frutal', url: 'https://www.youtube.com/watch?v=qyoi00mIv48', label: 'Film and credits' },
+  },
+  {
+    id: 'basement', name: 'basement.studio',
+    kind: '3D environment',
+    website: 'https://basement.studio/',
+    summary: 'I modeled our virtual office, packed textures into atlases and baked the lighting.',
+    description: 'At basement.studio we recreated our Mar del Plata office in the low-poly style of PS2 games. I laid out custom UVs, checked texel density, packed materials into atlases and baked the lighting.',
+    note: 'I modeled and optimized the office for the web.',
+    process: 'Baked lightmaps and ambient occlusion give the office soft shadows without recalculating them every frame. We used KTX2 for the textures and Draco for the geometry to reduce download size.',
+    image: {
+      src: '/work/basement-home.webp',
+      alt: 'The basement.studio homepage with the navigation above the 3D office, staircase, arcade cabinet and screens.',
+    },
+    studies: [{ name: 'Result', caption: 'Mar del Plata office', credit: 'Image: basement.studio', kind: 'still' }],
+    article: { title: 'New Digital HQ', url: 'https://basement.studio/post/new-digital-hq-pt-1' },
+  },
+  {
     id: 'ship', name: 'Vercel Ship 2025', year: '2025',
     kind: 'Shader & render',
-    description: 'Our team at basement.studio made the animated short that opened Vercel’s conference in New York.',
-    note: 'I worked on the 3D environments and built the shader for the final sequence in Blender. I combined position masks and procedural noise to turn objects into liquid-black silhouettes.',
-    process: 'I managed the EXR handoff to post-production. I separated direct light, indirect light, reflections and volumetrics into individual channels so the team could adjust each pass without re-rendering.',
+    summary: 'I worked on the sets and built the shader that turns objects into liquid-black silhouettes.',
+    description: 'For the opening film by basement.studio, I combined position masks with procedural noise in Blender to control how the liquid spreads.',
+    note: 'I worked on the sets and built the shader that turns the office into black liquid.',
+    process: 'I also split direct and indirect light, reflections and volumetrics into separate EXR channels so the post team could adjust each pass without re-rendering.',
     image: {
       src: '/work/vercel-ship-office.webp',
       alt: 'Black liquid spreads across the office ceiling and floor as three people sit at their desks.',
     },
+    studies: [{ name: 'Result', caption: 'Opening film · Office', credit: 'Image: basement.studio', kind: 'still' }],
     article: { title: 'Behind the Ship', url: 'https://basement.studio/post/behind-the-ship' },
   },
   {
     id: 'until', name: 'Until',
     kind: 'Particles',
-    description: 'We loaded 65,536 particles for Until’s homepage hero using three 256 × 256 pixel textures.',
-    note: 'I built a point cloud on the surface of a 3D mesh. I placed more points in detailed areas and sampled the color at each point.',
-    process: 'I used one pixel per particle in each texture. I stored the color in the first and split the XYZ coordinates across the other two for greater precision.',
+    website: 'https://www.untillabs.com/',
+    summary: 'I mapped 65,536 particles to pixels in three textures for the homepage scroll.',
+    description: 'For the Until homepage, I distributed points across a 3D mesh, placing more of them where the shape changes quickly. I sampled the color at each point.',
+    note: 'I built the picnic scene out of 65,536 colored points.',
+    process: 'Each point uses one pixel in three 256 × 256 textures. One stores color. I split the XYZ coordinates across the other two for precision.',
     image: {
       src: '/work/until.webp',
       alt: 'A point cloud forms an overhead view of two people on a blue blanket on the grass.',
     },
+    studies: [{ name: 'Result', caption: 'Homepage · Picnic scene', credit: 'Image: basement.studio', kind: 'still' }],
     article: { title: 'Until: Giving Cryopreservation Its True Identity', url: 'https://basement.studio/post/until-giving-cryopreservation-its-true-identity' },
   },
   {
     id: 'daylight', name: 'Daylight',
     kind: 'Rendering',
-    description: 'For the DC-1 launch, our team at basement.studio showed what a day with the tablet looks like, from morning to night.',
-    note: 'I prepared the 3D assets and rendered the hero sequence.',
-    process: 'Each render captures the light and shadows at a different time of day. Scrolling picks which image appears, so you can go from night back to sunrise while the video on the tablet keeps playing forward.',
+    website: 'https://daylightcomputer.com/',
+    summary: 'I rendered the DC-1 in changing light so visitors could scroll from morning to night.',
+    description: 'For the launch, our team at basement.studio wanted to show a full day with the tablet in a single scroll.',
+    note: 'I prepared the 3D assets and rendered the DC-1 from sunrise to night.',
+    process: 'Each render captures a different moment in the day. Scroll back and the shadows retreat toward morning while the video on the tablet keeps playing forward.',
     image: {
       src: '/work/daylight-dc-1.webp',
       alt: 'The Daylight DC-1 tablet and keyboard on a desk in warm light.',
     },
+    studies: [{ name: 'Result', caption: 'DC-1 launch', credit: 'Image: basement.studio', kind: 'still' }],
     article: { title: 'Elevating Daylight’s GTM Strategy', url: 'https://basement.studio/post/elevating-daylights-gtm-strategy' },
   },
   {
     id: 'nextjs-conf', name: 'Next.js Conf', year: '2023–2024',
     kind: '3D for the web',
-    description: 'I handled the 3D work for the Next.js Conf homepage hero in 2023 and 2024.',
-    note: 'I created the 3D assets visitors see when they land on each site and helped the team develop the visuals.',
+    summary: 'I created the 3D assets for the 2023 and 2024 conference homepages.',
+    description: 'The 2024 homepage paired translucent blue cubes with an interactive grid. I worked with the team at basement.studio to develop the visuals.',
+    note: 'I created the 3D assets for the 2023 and 2024 conference homepages.',
     image: {
       src: '/work/nextjs-conf-2024.webp',
       alt: 'Translucent blue cubes on the interactive grid of the Next.js Conf 2024 homepage.',
     },
+    studies: [{ name: 'Result', caption: '2024 homepage', credit: 'Image: basement.studio', kind: 'still' }],
     article: {
       title: 'Next.js Conf 2024', url: 'https://basement.studio/showcase/nextjs-conf-raising-the-bar-again',
       label: 'View the case study',
@@ -122,17 +233,19 @@ export const works: Entry[] = [
   {
     id: 'bview', name: 'B-View',
     kind: 'Tool',
-    description: 'I brought the tools I use every day to check 3D models before they go on the web into a single app.',
-    note: 'I designed and built it with the help of AI. It shows attributes, geometry, texture types and compression, and lets me optimize a model or compare two versions side by side.',
-    process: 'It opens GLB, glTF, FBX and OBJ files, including Draco, Meshopt and KTX2 compression. I’m now adding a tool for creating materials.',
+    summary: 'I built the tool I use every day to inspect, optimize and compare 3D models.',
+    description: 'I use B-View every day to check geometry, attributes, textures and compression before a model goes on the web. I can optimize a file and compare two versions side by side.',
+    note: 'I designed and built a 3D model inspector with help from AI.',
+    process: 'It opens GLB, glTF, FBX and OBJ files and supports Draco, Meshopt and KTX2. I’m working on a material editor.',
     image: {
       src: '/work/b-view.webp', credit: 'B-View',
       alt: 'B-View’s home screen, with inspect, optimize, studio and compare tabs above a drop zone for 3D files.',
     },
+    studies: [{ name: 'Result', caption: 'Model inspector', credit: 'Image: B-View', kind: 'still' }],
     article: { title: 'b-view.vercel.app', url: 'https://b-view.vercel.app/', label: 'Open B-View' },
   },
 ];
 
-export function tagFor(work: Entry) {
+export function tagFor(work: CaseStudy) {
   return work.year ? `${work.kind} / ${work.year}` : work.kind;
 }

@@ -8,13 +8,12 @@ import AboutStudy from './portfolio/assembly/AboutStudy';
 import plate from './portfolio/assembly/plate.module.css';
 import WorkGrid from './portfolio/WorkGrid';
 import { profile } from './portfolio/profile';
-import { works, tagFor } from './portfolio/works';
+import { works } from './portfolio/works';
 import { Decode, Glyphs } from './portfolio/HeroType';
-import YouTubeLite from './YouTubeLite';
 import SmoothScroll from './SmoothScroll';
 import HeroPerspective from './HeroPerspective';
 import HeroDepth from './HeroDepth';
-const t = { work: 'Selected work', about: 'About', contact: 'Get in touch', role: 'Technical Artist at', inspect: 'Wireframe', replay: 'Replay', loading: 'Preparing the 3D study…', fallback: 'Still preview · 3D unavailable', ready: 'Move to explore the surface', study: 'Cut / A study in precision', note: 'Modeling, texturing & real-time exploration', projects: 'A few things I’ve helped bring to life.', projectNote: 'Personal work and projects with the team at basement.studio. Open a project to explore the process.', hello: 'Let’s make something worth looking at.', play: 'Play', wire: 'Wireframe' };
+const t = { work: 'Selected work', about: 'About', contact: 'Get in touch', role: 'Technical Artist at', inspect: 'Wireframe', replay: 'Replay', loading: 'Preparing the 3D study…', fallback: 'Still preview · 3D unavailable', ready: 'Move to explore the surface', study: 'Cut / A study in precision', note: 'Modeling, texturing & real-time exploration', projects: 'Real-time 3D & film.', projectNote: 'Personal projects and work with basement.studio. Open one to see what I made and how.', hello: 'Let’s make something worth looking at.', wire: 'Wireframe' };
 export default function Portfolio() {
   const rig = useSentinel(true, 'hero');
   return <PortfolioView rig={rig} />;
@@ -25,17 +24,6 @@ export function PortfolioView({ rig, take = 0, lens = true, children }: {
 }) {
   const play = rig.intro === 'play';
   const bio = profile;
-  const gridWorks = works.map(w => {
-    const base = { name: w.name, tag: tagFor(w), description: w.description };
-    if (w.id === 'kinetic') {
-      const video = w.video;
-      return { ...base, id: w.id, video, image: { src: video.poster, alt: 'Kinetic Rush film still' } };
-    }
-    if (w.id === 'frutal') return { ...base, id: w.id,
-      image: { src: '/work/destino-frutal.jpg', alt: 'Destino Frutal film still' },
-      film: <YouTubeLite id="qyoi00mIv48" poster="/work/destino-frutal.jpg" title="Destino Frutal" playLabel={t.play} /> };
-    return { ...w, tag: base.tag };
-  });
   return <>
     <SmoothScroll />
     <a className="skip" href="#main">Skip to content</a>
@@ -58,7 +46,7 @@ export function PortfolioView({ rig, take = 0, lens = true, children }: {
         {children}
       </section>
       <section id="work" className="work-section"><span className="label">[01] {t.work}</span><div className="section-intro"><h2>{t.projects}</h2><p>{t.projectNote}</p></div>
-        <WorkGrid works={gridWorks} />
+        <WorkGrid works={works} />
       </section>
       <section id="about" aria-labelledby="about-title" className={plate.page}>
         <AboutStudy />

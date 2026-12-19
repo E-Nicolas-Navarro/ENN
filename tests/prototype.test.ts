@@ -147,22 +147,39 @@ test('Sentinel fills the hero and selected work leads to About without experimen
   assert.ok(!hero.includes('<canvas'));
   assert.doesNotMatch(portfolio, /KnifeExperiment|LightmapExperiment/);
   assert.match(portfolio, /<WorkGrid[^>]*\/>\s*<\/section>\s*<section id="about"/);
-  // Existing project/media content must survive this targeted hero change.
-  for(const name of ['YouTubeLite','gridWorks']) assert.ok(portfolio.includes(name));
-  // Kinetic's film now lives inside its open project, like every other work.
-  assert.ok(fs.readFileSync('components/portfolio/WorkGrid.tsx','utf8').includes('<KineticFilm'));
+  // All nine entries use the same grid; the two films must still be available in it.
+  assert.ok(portfolio.includes('<WorkGrid works={works}'));
+  const chase = works.find(w => w.id === 'kinetic')?.studies[0];
+  assert.ok(chase?.kind === 'video' && chase.sequence.src === '/work/kinetic-rush.mp4');
+  const film = works.find(w => w.id === 'frutal')?.studies.find(s => s.kind === 'film');
+  assert.ok(film?.kind === 'film' && film.youtube === 'qyoi00mIv48');
+  assert.ok(fs.readFileSync('components/portfolio/WorkGrid.tsx','utf8').includes('<YouTubeLite'));
   for (const name of ['Kinetic Rush','Destino Frutal','basement.studio','Vercel Ship 2025','Until','Daylight','Next.js Conf','B-View','USAvionix']) {
     assert.ok(works.some(work => work.name === name), name);
   }
 });
 
 test('project rows have unique anchors, local previews and a working case-study destination', () => {
-  assert.equal(new Set(works.map(work => work.id)).size, works.length);
+  assert.deepEqual(works.map(work => work.id), [
+    'usavionix', 'kinetic', 'frutal', 'basement', 'ship', 'until', 'daylight', 'nextjs-conf', 'bview',
+  ]);
   for (const work of works) {
-    if (!('article' in work)) continue;
     assert.equal(new URL(work.article.url).protocol, 'https:');
+    if (work.website) assert.equal(new URL(work.website).protocol, 'https:');
+    assert.ok(work.summary.trim() && work.summary !== work.description, work.name);
     assert.ok(work.image.alt && work.note, work.name);
     assert.ok(fs.statSync('public' + work.image.src).size > 0, work.name);
+    assert.equal(work.studies[0].name, 'Result');
+    assert.equal(new Set(work.studies.map(view => view.name)).size, work.studies.length);
+    for (const view of work.studies) {
+      assert.ok(view.caption && view.credit, work.name);
+      if ('sequence' in view) {
+        const { src, poster, frameCount, marks } = view.sequence;
+        assert.ok(fs.statSync('public' + src).size > 0, src);
+        if (poster) assert.ok(fs.statSync('public' + poster).size > 0, poster);
+        assert.ok(marks.every(mark => mark.frame >= 0 && mark.frame < frameCount), src);
+      }
+    }
     if (work.id === 'usavionix') {
       assert.equal(work.article.url, 'https://www.usavionix.com/');
       assert.ok(work.image.credit);
@@ -170,6 +187,15 @@ test('project rows have unique anchors, local previews and a working case-study 
       assert.equal(work.recognition?.url, 'https://www.awwwards.com/sites/usavionix');
     }
   }
+});
+
+test('Kinetic Rush keeps the shot position between the result and the four passes', () => {
+  const [result, passes] = works.find(work => work.id === 'kinetic')!.studies;
+  assert.ok(result.kind === 'video' && passes.kind === 'passes' && passes.matchesResult);
+  assert.equal(result.sequence.frameCount, passes.sequence.frameCount);
+  assert.equal(result.sequence.fps, passes.sequence.fps);
+  assert.deepEqual(result.sequence.marks, passes.sequence.marks);
+  assert.deepEqual(passes.layers.map(pass => pass.name), ['Final', 'Light', 'Clay', 'Wireframe']);
 });
 
 test('the standalone knife experiment stays opt-in', () => {

@@ -56,11 +56,18 @@ export function useGallery(index: number, last: number, select: (index: number) 
       node.getAnimations().forEach(a => a.cancel());
       node.style.transform = `translate3d(${-100 * index}%,0,0)`;
     };
+    // A native fling can swallow the next tap on an arrow. Only claim
+    // single-finger swipes once the gallery has locked to the horizontal axis.
+    const onTouchMove = (e: TouchEvent) => {
+      if (drag.current?.horizontal && e.touches.length === 1 && e.cancelable) e.preventDefault();
+    };
+    node.addEventListener('touchmove', onTouchMove, { passive: false });
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     preference.addEventListener('change', reset);
     window.addEventListener('blur', reset);
     window.addEventListener('resize', reset);
     return () => {
+      node.removeEventListener('touchmove', onTouchMove);
       preference.removeEventListener('change', reset);
       window.removeEventListener('blur', reset);
       window.removeEventListener('resize', reset);

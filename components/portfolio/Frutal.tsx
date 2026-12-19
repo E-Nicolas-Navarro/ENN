@@ -1,8 +1,9 @@
 'use client';
-import { ArrowUpRight, ArrowRight, ArrowLeft, ArrowUp, MoveHorizontal } from 'lucide-react';
+import { ArrowUpRight, SquareSplitHorizontal } from 'lucide-react';
 
-import { useRef, useState, type ReactNode } from 'react';
-import { useGallery } from './useGallery';
+import { useRef, useState } from 'react';
+import { ClaySplit } from './ClaySplit';
+import { ProjectGallery, type GalleryPosition } from './ProjectGallery';
 import styles from './Catalog.module.css';
 
 export const views = [
@@ -54,19 +55,33 @@ export function Photo({ index, size = 'full' }: {
   </span>;
 }
 
-export function Frutal({ index, select, onClose, children }: {
-  index: number; select: (index: number) => void; onClose?: () => void;
-  /** Shown after the study and before the closing statement. */
-  children?: ReactNode;
-}) {
-  const [compare, setCompare] = useState(false);
-  const [split, setSplit] = useState(50);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const { track, go, events } = useGallery(index, views.length - 1, select);
-  const view = views[index];
-  const Title = onClose ? 'h3' : 'h1';
-  const Caption = onClose ? 'h4' : 'h2';
+export function TruckGallery(position: GalleryPosition) {
+  return <ProjectGallery label="Truck" {...position}>
+    {views.map((shot, i) => <Photo key={shot.file} index={i} />)}
+  </ProjectGallery>;
+}
 
+export function TruckComparison() {
+  const [split, setSplit] = useState(50);
+  return <>
+    <div className={styles.frame}>
+      <ClaySplit split={split} setSplit={setSplit} clay={<Photo index={2} />}>
+        <Photo index={0} />
+      </ClaySplit>
+    </div>
+    <div className={styles.navigation}>
+      <button onClick={() => setSplit(100)}>Clay</button>
+      <output aria-live="off">{split}%</output>
+      <button onClick={() => setSplit(0)}>Final</button>
+    </div>
+  </>;
+}
+
+// The standalone catalog keeps its own title and credits around the same viewer.
+export function Frutal({ index, select }: GalleryPosition) {
+  const [compare, setCompare] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const view = views[index];
   return <section className={styles.project} aria-labelledby="project-name" onKeyDown={e => {
     if (e.key === 'Escape' && compare) {
       e.preventDefault();
@@ -75,53 +90,23 @@ export function Frutal({ index, select, onClose, children }: {
     }
   }}>
     <span className={styles.count} aria-hidden="true">{compare ? 'AB' : number(index)}</span>
-    <Title className={styles.title} id="project-name" tabIndex={-1}>Destino Frutal</Title>
+    <h1 className={styles.title} id="project-name" tabIndex={-1}>Destino Frutal</h1>
     <div className={styles.notes}>
       <div role="status" aria-atomic="true">
-        <Caption>{compare ? 'Layers' : view.name}</Caption>
+        <h2>{compare ? 'Layers' : view.name}</h2>
         <p>{compare ? 'Drag the line to compare the clay model with the final render.' : view.note}</p>
       </div>
-      <button className={styles.action} ref={toggle} aria-expanded={compare} aria-controls="layers"
-        onClick={() => { setCompare(!compare); setSplit(50); }}>
-        {compare ? 'Back to views' : 'Compare layers'}
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path d="M7 4H2v12h5m6 0h5V4h-5M10 1v18" />
-        </svg>
+      <button className={styles.action} ref={toggle} aria-pressed={compare} onClick={() => setCompare(!compare)}>
+        {compare ? 'Back to views' : 'Compare layers'} <SquareSplitHorizontal size={20} aria-hidden />
       </button>
     </div>
-    <div className={styles.frame}>
-      <div className={styles.stage} hidden={compare} role="group" aria-roledescription="carousel"
-        tabIndex={0} aria-label="Truck. Use the left and right arrows to change views." {...events}>
-        <div className={styles.track} ref={track} style={{ transform: `translate3d(${-100 * index}%,0,0)` }}>
-          {views.map((shot, i) => <div key={shot.file} aria-hidden={i !== index}><Photo index={i} /></div>)}
-        </div>
-      </div>
-      <div className={styles.comparison} id="layers" hidden={!compare}>
-        <Photo index={0} />
-        <div style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}><Photo index={2} /></div>
-        <span className={styles.handle} aria-hidden="true" style={{ left: split + '%' }}><MoveHorizontal aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></span>
-        <input type="range" aria-label="Clay model percentage"
-          aria-valuetext={`${split}% clay, ${100 - split}% render`}
-          min={0} max={100} value={split} onChange={e => setSplit(e.currentTarget.valueAsNumber)} />
-      </div>
-    </div>
-    {compare ? <div className={styles.navigation}>
-      <button onClick={() => setSplit(100)}>Clay</button>
-      <output aria-live="off">{split}%</output>
-      <button onClick={() => setSplit(0)}>Final</button>
-    </div> : <div className={styles.navigation}>
-      <button aria-label="Previous view" aria-disabled={!index} onClick={e => go(index - 1, e.detail > 0)}><ArrowLeft aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
-      <span>{index + 1} / {views.length}</span>
-      <button aria-label="Next view" aria-disabled={index === views.length - 1} onClick={e => go(index + 1, e.detail > 0)}><ArrowRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
-    </div>}
-    {children}
+    {compare ? <TruckComparison /> : <TruckGallery index={index} select={select} />}
     <p className={styles.statement}>Before I added rust and chipped paint, the truck had to have character in plain gray.</p>
     <footer className={styles.credit}>
       <p>Modeling, materials and co-direction · Enzo Nicolas Navarro<br />
         Short film made with Franco Camargo · 2024</p>
       <a href="https://www.youtube.com/watch?v=qyoi00mIv48" target="_blank" rel="noreferrer">Film and credits <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
-      {onClose ? <button className={styles.action} onClick={onClose}>Back to work <ArrowUp aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
-        : <a className={styles.action} href="#indice">Volver al índice <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>}
+      <a className={styles.action} href="#indice">Volver al índice <ArrowUpRight aria-hidden size="1em" strokeWidth={1.75} /></a>
     </footer>
   </section>;
 }

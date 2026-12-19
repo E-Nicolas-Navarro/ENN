@@ -1,30 +1,20 @@
 'use client';
-import { ArrowDownRight, ArrowUp, ArrowUpRight, Plus, X } from 'lucide-react';
+import {
+  ArrowDownRight, ArrowUp, ArrowUpRight, Clapperboard, Film, ImageIcon, Images,
+  Layers, MonitorPlay, Plus, ScanLine, ScanSearch, SquareSplitHorizontal, Trophy, X,
+} from 'lucide-react';
 
-import Image from 'next/image';
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Frutal, TruckMatte, number } from './Frutal';
+import YouTubeLite from '../YouTubeLite';
+import { TruckGallery, TruckComparison, TruckMatte, number, views } from './Frutal';
 import sheet from './Catalog.module.css';
 import styles from './WorkGrid.module.css';
 import { glideBy, jumpBy } from '@/lib/scroll';
-import { KineticBreakdown } from './Kinetic';
-import type { CaseStudy, Clip, Still } from './works';
-
-type Work = { name: string; description: string; tag: string } & (
-  | { id: 'kinetic'; image: Still; video: Clip }
-  | { id: 'frutal'; image: Still; film: ReactNode }
-  | CaseStudy
-);
-
-function ProjectImage({ image, thumbnail = false }: { image: Still; thumbnail?: boolean }) {
-  return <span className={styles.still}>
-    <Image src={image.src} alt={thumbnail ? '' : image.alt} fill
-      sizes={thumbnail
-        ? '(max-width: 660px) 100vw, (max-width: 1080px) 25vw, (max-width: 1600px) 16vw, 256px'
-        : '(max-width: 959px) 94vw, (max-width: 1600px) 52vw, 830px'} />
-  </span>;
-}
+import { KineticDetails, details } from './Kinetic';
+import { RenderPasses } from './RenderPasses';
+import { FramePlayer, ProjectImage } from './ProjectMedia';
+import { tagFor, type CaseStudy } from './works';
 
 // The row separators are the horizontal guides. Only the thumbnail column
 // needs a vertical pair, with space for the coordinates above/below the art.
@@ -52,101 +42,115 @@ function measureRow(row: HTMLElement) {
   bottom.dataset.v = ((box.bottom + window.scrollY) / height).toFixed(4);
 }
 
-function KineticFilm({ video }: { video: Clip }) {
-  const player = useRef<HTMLVideoElement>(null);
-  const [scene, setScene] = useState(0);
-  const names = ['Lab', 'Corridor', 'Street'];
-  // Inspection points in the five-second, 24 fps local cut.
-  const frames = [18, 67, 110];
+const viewIcons = {
+  video: Film, still: ImageIcon, passes: Layers, details: ScanSearch, truck: Images,
+  compare: SquareSplitHorizontal, film: Clapperboard,
+};
 
-  return <div className={styles.film}>
-    <video ref={player} src={video.src} poster={video.poster} aria-label={video.label}
-      controls playsInline muted loop width="1600" height="676" preload="auto"
-      onTimeUpdate={e => {
-        const time = e.currentTarget.currentTime;
-        setScene(time < 1.8 ? 0 : time < 3.5 ? 1 : 2);
-      }} />
-    <div className={sheet.ruler} role="group" aria-label="Inspect frame">
-      {names.map((name, i) => <button key={name} aria-pressed={scene === i} onClick={() => {
-        if (!player.current) return;
-        player.current.pause();
-        player.current.currentTime = frames[i] / 24;
-      }}>{name}</button>)}
+function Artwork({ work }: { work: CaseStudy }) {
+  const [index, select] = useState(0);
+  const [shot, setShot] = useState(0);
+  const result = useRef<HTMLButtonElement>(null);
+  const position = useRef(0);
+  const study = work.studies[index];
+  const detail = study.kind === 'details' ? details[shot] : null;
+  const plate = study.kind === 'truck' ? views[shot] : detail;
+
+  function showResult(frame?: number) {
+    if (frame !== undefined) position.current = frame;
+    select(0);
+    result.current?.focus({ preventScroll: true });
+  }
+
+  function media() {
+    switch (study.kind) {
+      case 'video':
+        return <FramePlayer sequence={study.sequence} image={work.image} loop={study.loop}
+          position={index === 0 ? position : undefined} />;
+      case 'passes':
+        return <RenderPasses study={study} image={work.image} position={position} />;
+      case 'film':
+        return <YouTubeLite id={study.youtube} poster={work.image.src} title={work.name} playLabel="Play" />;
+      case 'truck':
+        return <TruckGallery index={shot} select={setShot} />;
+      case 'compare':
+        return <TruckComparison />;
+      case 'details':
+        return <KineticDetails index={shot} select={setShot} />;
+      case 'still':
+        return <ProjectImage image={work.image} />;
+    }
+  }
+
+  return <figure className={styles.artwork} onKeyDown={e => {
+    if (e.key === 'Escape' && !document.fullscreenElement && study.kind === 'compare') {
+      e.preventDefault();
+      showResult();
+    }
+  }}>
+    {work.studies.length === 1 ? <div className={styles.views}><span>{study.name}</span></div> :
+      <div className={styles.views} role="group" aria-label={`${work.name} views`}>
+        {work.studies.map(({ kind, name }, i) => {
+          const Icon = i === 0 && kind === 'video' ? MonitorPlay : viewIcons[kind];
+          return <button key={name} type="button" ref={i === 0 ? result : undefined}
+            aria-pressed={index === i} onClick={() => select(i)}>
+            <Icon size={16} strokeWidth={1.55} aria-hidden />{name}
+          </button>;
+        })}
+      </div>}
+    {/* Only the selected medium mounts. Even two cuts of the same scene get independent controls. */}
+    <div key={study.name} data-medium={study.kind} className={plate || study.kind === 'compare' ? styles.gallery : styles.medium}>
+      {media()}
+      {plate && <div className={styles.annotation} role="status" aria-atomic="true">
+        <strong>{plate.name}</strong>
+        {detail && <button onClick={() => showResult(detail.frame)} aria-label={`View ${plate.name} in the final shot`}>
+          <ScanLine aria-hidden size={16} /> View frame {String(detail.frame + 1).padStart(3, '0')}
+        </button>}
+        <p>{plate.note}</p>
+      </div>}
     </div>
-  </div>;
+    <figcaption>
+      <span>{study.caption}</span>
+      <span>{study.credit}</span>
+    </figcaption>
+  </figure>;
 }
 
-function WorkDetail({ work, index, initialView, close }: {
-  work: Work; index: number; initialView: number; close: () => void;
-}) {
-  const [view, select] = useState(initialView);
-  // The truck study under its title, its turntable, then the short it was built for.
-  if (work.id === 'frutal') return <>
-    <Frutal index={view} select={select} onClose={close}>
-    <figure className={styles.reel}>
-      <video src="/work/frutal-truck-turntable.mp4" poster="/work/frutal-truck-turntable.jpg"
-        aria-label="The truck turns on a black stage: gray clay model, UV checker, final materials, then the cab interior."
-        controls playsInline muted loop width="1440" height="812" preload="metadata" />
-      <figcaption>Truck turntable: clay, UV layout, final materials and cab interior.</figcaption>
-    </figure>
-    <div className={styles.reel}>{work.film}</div>
-    </Frutal>
-  </>;
-  const article = 'article' in work ? work.article : null;
-
-  return <section className={sheet.project} aria-labelledby="project-name">
-    <span className={sheet.count} aria-hidden="true">{number(index)}</span>
-    <h3 className={sheet.title} id="project-name">{work.name}</h3>
-    {work.id === 'kinetic' ? <>
-      <div className={styles.role}>
-        <h4>Environment and lighting</h4>
-        <p>{work.description}</p>
-      </div>
-      <KineticFilm video={work.video} />
-      <KineticBreakdown />
-    </> : <>
-      <figure className={styles.artwork}>
-        <ProjectImage image={work.image} />
-        <figcaption>
-          <span>{work.article.title}</span>
-          <span>Image: {work.image.credit ?? 'basement.studio'}</span>
-        </figcaption>
-      </figure>
-      <div className={styles.story}>
-        <p className={styles.context}>{work.description}</p>
-        <p className={styles.note}>{work.note}</p>
-        {work.process && <p className={styles.process}>{work.process}</p>}
-        {work.recognition && <a className={styles.recognition} href={work.recognition.url} target="_blank" rel="noreferrer">
-          <span>{work.recognition.organization} · {work.recognition.date}</span>
-          <span>{work.recognition.title} <ArrowUpRight aria-hidden size="1em" strokeWidth={1.75} /></span>
-        </a>}
-      </div>
-    </>}
-    <footer className={`${sheet.credit} ${styles.end}`}>
-      {work.id === 'kinetic' && <a href="https://kineticrush.createwithclint.com/" target="_blank" rel="noreferrer">
-        View challenge <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
+function WorkDetail({ work, close }: { work: CaseStudy; close: () => void }) {
+  return <section className={styles.project} aria-labelledby={`title-${work.id}`}>
+    <Artwork work={work} />
+    <div className={styles.story}>
+      <h3 className={styles.label}>My contribution</h3>
+      <p className={styles.note}>{work.note}</p>
+      <p>{studio(work.description)}</p>
+      {work.process && <p>{work.process}</p>}
+      {work.recognition && <a className={styles.recognition} href={work.recognition.url} target="_blank" rel="noreferrer">
+        <span><Trophy size={15} aria-hidden /> {work.recognition.organization} · {work.recognition.date}</span>
+        <span>{work.recognition.title} <ArrowUpRight aria-hidden size="1em" /></span>
       </a>}
-      {work.id === 'basement' && <a href="https://basement.studio/" target="_blank" rel="noreferrer">
-        Visit website <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
+    </div>
+    <footer className={styles.end}>
+      {work.website && <a href={work.website} target="_blank" rel="noreferrer">
+        Visit website <ArrowUpRight aria-hidden size="1em" />
       </a>}
-      {article && <a href={article.url} target="_blank" rel="noreferrer">
-        {article.label ?? 'Read the team’s article'} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} />
-      </a>}
-      <button className={sheet.action} onClick={close}>Back to work <ArrowUp aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></button>
+      <a href={work.article.url} target="_blank" rel="noreferrer">
+        {work.article.label ?? 'Read the team’s article'} <ArrowUpRight aria-hidden size="1em" />
+      </a>
+      <button onClick={close}>Back to work <ArrowUp aria-hidden size="1em" /></button>
     </footer>
   </section>;
 }
 
-export default function WorkGrid({ works }: { works: Work[] }) {
-  const [active, setActive] = useState<{ id: Work['id']; shot: number } | null>(null);
+export default function WorkGrid({ works }: { works: CaseStudy[] }) {
+  const [active, setActive] = useState<CaseStudy['id'] | null>(null);
   const origin = useRef({ id: '', top: 0 });
 
-  function open(e: MouseEvent<HTMLButtonElement>, id: Work['id'], shot = 0) {
+  function open(e: MouseEvent<HTMLButtonElement>, id: CaseStudy['id']) {
     const source = e.currentTarget;
     origin.current = { id: source.id, top: source.getBoundingClientRect().top };
     // Opening a second project can remove a tall sheet above this one.
     // Measure the new row only after that change, not the old document offset.
-    flushSync(() => setActive({ id, shot }));
+    flushSync(() => setActive(id));
     const bar = document.getElementById(`open-${id}`)!;
     bar.focus({ preventScroll: true });
     // Keep the row under the pointer through the layout change, then glide
@@ -157,7 +161,7 @@ export default function WorkGrid({ works }: { works: Work[] }) {
   }
 
   function close() {
-    const bar = active && document.getElementById(`open-${active.id}`);
+    const bar = active && document.getElementById(`open-${active}`);
     const from = Math.max(0, bar ? bar.getBoundingClientRect().top : 0);
     flushSync(() => setActive(null));
     const source = document.getElementById(origin.current.id);
@@ -175,35 +179,38 @@ export default function WorkGrid({ works }: { works: Work[] }) {
   return <div className={styles.grid}>
     <TruckMatte />
     {works.map((work, index) => {
-      const expanded = active?.id === work.id;
+      const expanded = active === work.id;
       const panel = `work-${work.id}`;
       const title = `View project: ${work.name}`;
-      return <article key={work.id} className={styles.listed} onPointerEnter={e => measureRow(e.currentTarget)}
+      return <article key={work.id} className={styles.listed}
+        onPointerEnter={e => measureRow(e.currentTarget)}
         aria-label={work.name} onKeyDown={e => {
-          if (expanded && !e.defaultPrevented && e.key === 'Escape') close();
+          if (expanded && !document.fullscreenElement && !e.defaultPrevented && e.key === 'Escape') close();
         }}>
         <button className={styles.row} id={`open-${work.id}`} aria-expanded={expanded} aria-controls={panel}
           aria-label={expanded ? `Close: ${work.name}` : title}
+          aria-describedby={expanded ? undefined : `${panel}-summary`}
           onFocus={e => measureRow(e.currentTarget)}
           onClick={e => expanded ? close() : open(e, work.id)}>
-          {expanded ? <>
-            <span>{work.name} — {work.tag}</span>
-            <span className={styles.close}>Close <X aria-hidden="true" size={20} /></span>
-          </> : <>
+          <span className={styles.index} aria-hidden>{number(index)}</span>
+          {!expanded && <>
             <ProjectImage image={work.image} thumbnail />
             <Measure />
-            <span className={styles.name}>{work.name}{' '}
-              <span className={styles.mark} aria-hidden="true"><Plus /><ArrowDownRight /></span>
-            </span>
-            <span className={styles.description}>
-              <span className={styles.index}>{index + 1}</span>
-              <span>{studio(work.description)}</span>
-            </span>
-            <span className={styles.tag}>{work.tag}</span>
+          </>}
+          <span className={styles.name} id={`title-${work.id}`}>{work.name}</span>
+          <span className={styles.tag}>
+            {tagFor(work)}
+            {!expanded && work.recognition && <span className={styles.award}>
+              <Trophy aria-hidden size={13} /> {work.recognition.organization} SOTD
+            </span>}
+          </span>
+          {expanded ? <span className={styles.close}>Close <X aria-hidden size={22} /></span> : <>
+            <span className={styles.description} id={`${panel}-summary`}>{work.summary}</span>
+            <span className={styles.mark} aria-hidden><Plus /><ArrowDownRight /></span>
           </>}
         </button>
         <div id={panel} hidden={!expanded} className={`${sheet.theme} ${sheet.wrap} ${styles.inline}`}>
-          {expanded && <WorkDetail work={work} index={index} initialView={active.shot} close={close} />}
+          {expanded && <WorkDetail work={work} close={close} />}
         </div>
       </article>;
     })}

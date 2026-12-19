@@ -1,0 +1,51 @@
+/* The whole atlas and each of its quadrants have the same aspect ratio. */
+.crop {
+  position: relative;
+  width: min(100%, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+}
+.quad {
+  position: absolute;
+  inset: 0;
+  width: 200%;
+  height: 200%;
+  transform-origin: 0 0;
+}
+.labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.labels li {
+  justify-self: start;
+  align-self: start;
+  margin: clamp(2px, 1cqw, 10px);
+  background: #000c;
+  color: var(--fg);
+  padding: 3px 5px;
+  font: 500 var(--text-xs)/1 var(--mono);
+}
+.tools { grid-column: 1 / -1; padding-inline: 10px; }
+.options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font: 500 var(--text-md)/1 var(--tech);
+}
+.options button { min-width: 44px; height: 44px; }
+.options button[aria-pressed=true] { color: var(--signal); }
+.tools span { color: var(--secondary); font: 400 var(--text-md)/1.4 var(--sans); }
+@container (max-width: 480px) {
+  .options { font-size: var(--text-sm); }
+  .tools span { font-size: var(--text-sm); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quad { transition: transform 320ms var(--out); }
+}
