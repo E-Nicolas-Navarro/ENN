@@ -232,8 +232,12 @@ section.page .layout {
   border-top: 1px solid var(--rule-ink);
   padding-top: 12px;
 }
+.grip { display: none }
 .rail input {
   --travel: 0%;
+  --track: 100%;
+  --thumb: 7px;
+  --grip: var(--signal);
   appearance: none;
   flex: 1;
   min-width: 30px;
@@ -242,22 +246,23 @@ section.page .layout {
   height: 44px;
   cursor: ew-resize;
   background:
-    linear-gradient(to right, var(--fg) var(--travel), var(--rule-ink) var(--travel)) center / 100% 1px no-repeat,
-    repeating-linear-gradient(to right, #777 0 1px, transparent 1px 10%) center / 100% 17px no-repeat,
-    repeating-linear-gradient(to right, #454745 0 1px, transparent 1px 2%) center / 100% 7px no-repeat;
+    linear-gradient(to right, var(--fg) var(--travel), var(--rule-ink) var(--travel)) center / var(--track) 1px no-repeat,
+    repeating-linear-gradient(to right, #777 0 1px, transparent 1px 10%) center / var(--track) 17px no-repeat,
+    repeating-linear-gradient(to right, #454745 0 1px, transparent 1px 2%) center / var(--track) 7px no-repeat;
 }
 .rail input::-webkit-slider-thumb {
   appearance: none;
-  background: var(--signal);
-  width: 7px;
-  height: 29px;
-  box-shadow: 0 0 0 3px black;
+  background: var(--grip);
+  width: var(--thumb);
+  height: var(--grip-height, 29px);
+  box-shadow: var(--shadow, 0 0 0 3px black);
   border-radius: 0;
 }
 .rail input::-moz-range-thumb {
-  background: var(--signal);
-  width: 7px;
-  height: 29px;
+  background: var(--grip);
+  width: var(--thumb);
+  height: var(--grip-height, 29px);
+  box-shadow: var(--shadow, 0 0 0 3px black);
   border: 0;
   border-radius: 0;
 }
@@ -308,15 +313,51 @@ section.page .layout {
   .bio .title br { display: none }
   .bio p { font-size: clamp(16px, 3vw, 21px); max-width: 56ch }
   .plate { grid-template-rows: auto minmax(340px, min(94vw, 710px)) auto; border-top: 1px solid var(--rule-ink) }
-  .tools { gap: 13px }
   .drawing { margin-block: 0 10px }
-  .pin { font-size: 10px; width: 44px; height: 44px }
+  .pin { font-size: 10px }
   .pin span { width: 26px; height: 26px }
   .legend { font-size: 10px }
   .legend span:last-child { gap: 5px }
-  .rail { font-size: 11px; padding-top: 6px; gap: 12px }
-  .index { padding-block: 4px 10px }
+  .rail { font-size: 11px; margin-bottom: -12px }
   .note p { min-height: 0; max-width: 60ch }
+}
+@media (max-width: 960px), (max-aspect-ratio: 9/10), (any-pointer: coarse) {
+  .tools { gap: 0 }
+  .tools button { min-height: 52px; padding-inline: 7px }
+  .tools button:last-child { width: 50px; margin: 0 -13px 0 0 }
+  /* Keep each number on the end of its leader as the hit area grows. */
+  .pin { width: 56px; height: 56px; margin-inline: -5px }
+  .index { padding-block: 0 2px }
+  .index button { width: 56px; height: 56px }
+  .index button:last-child { margin-right: -14px }
+
+  .rail { gap: 0; padding-top: 0 }
+  .rail button { min-height: 64px }
+  .rail button:first-child { margin-left: -12px; padding-inline: 12px 4px }
+  .rail button:last-child { margin-right: -12px; padding-inline: 4px 12px }
+  .rail input {
+    height: 64px;
+    /* Native thumb travel excludes its width. Align the ruler to its
+       centers at 0 and 100, while keeping just 7px of the grip visible. */
+    --thumb: 44px;
+    --track: calc(100% - var(--thumb));
+    --grip-height: 56px;
+    --shadow: none;
+    --grip:
+      linear-gradient(var(--signal) 0 0) center / 7px 29px no-repeat,
+      linear-gradient(black 0 0) center / 13px 35px no-repeat;
+  }
+}
+@media (any-pointer: coarse) {
+  .rail { display: grid; grid-template-columns: auto 1fr auto }
+  .rail input, .grip { grid-area: 1 / 2; width: 100% }
+  .plate[data-status=ready] .grip {
+    display: block;
+    position: relative;
+    height: 100%;
+    cursor: ew-resize;
+    touch-action: pan-y pinch-zoom;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { transition: none }

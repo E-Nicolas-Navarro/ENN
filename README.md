@@ -23,9 +23,13 @@ Next.js 16 App Router; ready for a standard Vercel Next.js deployment (not deplo
 
 The homepage opens inside the primary lens of the V6 field portrait. Move the pointer or use the arrow keys to turn the head. Hover over the copy to see the guides. Click, tap or press Enter to pulse the green lights and briefly trace the contours without changing the camera. Keyboard activation starts at the lens.
 
+The field export fits the curved far shoulder in [pauldron.py](scripts/sentinel_v6/pauldron.py) in place of the original flat plate. Run `scripts/export-sentinel-v6.py` with `--wardrobe` on the V6 field file, then pack the extracted directory with `scripts/pack-sentinel-v6.mjs`. The head, V5 garment source and cloth pattern are unchanged. The 1600 × 1600 still is the live portrait at 6.7 s with the 4:5 camera on the right.
+
 The [hero comparison](/lab/sentinel/hero) switches between Amber (A) and Lens (B). R replays the current take and M toggles the camera match. The homepage uses Lens without the comparison controls.
 
 In [About](/#about), drag or use the arrow keys to rotate the assembly. Use the slider to separate parts and switch between Drawing and Render. The [standalone viewer](/lab/sentinel/despiece) uses the same assembly map and head mesh. The map is tied to the GLB source hash; see `scripts/map-sentinel-assembly.mjs` for regeneration.
+
+On touch screens, scroll vertically over the portrait or the drawing, then slide sideways to turn it without lifting your finger. Tap the ruler to set the separation, or grab near the green mark to adjust it without snapping to the center of your finger.
 
 The Three.js field uses WebGL2. With reduced motion the cover stays still and the assembly opens separated. Both have still previews without WebGL2. The [contact sheet](/lab/sentinel/v4) retains the earlier inspection controls. See [V5 controls, checks and export](assets/sentinel-study/v5/README.md) and [V4 study and cloth credits](assets/sentinel-study/v4/README.md).
 

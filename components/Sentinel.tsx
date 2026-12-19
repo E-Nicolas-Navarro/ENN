@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import type { MouseEvent } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { bindSceneDrag } from '@/lib/scene-drag';
 import type { useSentinel } from './useSentinel';
 import fieldPoster from '@/public/studies/sentinel/v6/cover.webp';
 import poster from '@/public/studies/sentinel/live/v5/poster.webp';
@@ -24,30 +25,41 @@ const directions: Record<string, [number, number]> = {
 
 export function SentinelStage({ rig, hero = false }: Props & { hero?: boolean }) {
   const portrait = hero ? fieldPortrait : sentinelPortrait;
-  const { motion, paused, canvas, failed } = rig;
-  function point(event: MouseEvent<HTMLButtonElement>, hold?: number) {
-    const bounds = event.currentTarget.getBoundingClientRect();
+  const { motion, paused, canvas, guides, failed } = rig;
+  const stage = useRef<HTMLButtonElement>(null);
+  const point = useCallback((clientX: number, clientY: number, hold?: number) => {
+    const bounds = stage.current!.getBoundingClientRect();
     // The portrait sits on the right of a wider interactive spread. Aim
     // straight ahead over the lens, but keep tracking all the way to the title.
-    const middle = bounds.right - (rig.guides.current?.clientWidth ?? canvas.current?.clientWidth ?? bounds.width) / 2;
-    const dx = event.clientX - middle;
+    const middle = bounds.right - (guides.current?.clientWidth ?? canvas.current?.clientWidth ?? bounds.width) / 2;
+    const dx = clientX - middle;
     const x = dx / (dx < 0 ? middle - bounds.left : bounds.right - middle);
-    const y = 1 - 2 * (event.clientY - bounds.top) / bounds.height;
+    const y = 1 - 2 * (clientY - bounds.top) / bounds.height;
     motion?.aim(x, y, hold);
-  }
+  }, [canvas, guides, motion]);
+
+  useEffect(() => {
+    if (!stage.current || !motion || paused || failed) return;
+    const controller = new AbortController();
+    bindSceneDrag(stage.current, controller.signal, {
+      touchOnly: true,
+      move: ({ clientX, clientY }) => point(clientX, clientY, 2.4),
+    });
+    return () => controller.abort();
+  }, [failed, motion, paused, point]);
 
   return <div className={hero ? `${styles.portrait} ${styles.cover}` : styles.portrait}>
     <Image src={portrait.image} alt={portrait.alt}
       placeholder="blur" sizes={hero ? '(max-width: 760px) 125vw, (max-aspect-ratio: 9/10) 125vw, 75vw' : '(max-width: 700px) 95vw, 70vh'}
       loading="eager" fetchPriority="high" />
-    {!failed && <button type="button" className={styles.stage} data-ready={!!motion} disabled={!motion || paused}
+    {!failed && <button ref={stage} type="button" className={styles.stage} data-ready={!!motion} disabled={!motion || paused}
       aria-label={hero ? 'Sentinel. Use arrow keys to look around and Enter to pulse the lights and trace the contours.'
         : 'Focus. Use arrow keys to look around and Enter to focus.'}
-      onPointerMove={e => point(e, e.pointerType === 'touch' ? 2.4 : undefined)}
+      onPointerMove={e => { if (e.pointerType !== 'touch') point(e.clientX, e.clientY); }}
       onPointerLeave={e => { if (e.pointerType !== 'touch') motion?.release(); }}
       onClick={e => {
         if (hero) return rig.pulse?.(e.nativeEvent);
-        if (e.detail) point(e, 2.4);
+        if (e.detail) point(e.clientX, e.clientY, 2.4);
         motion?.inspect();
       }}
       onKeyDown={e => {
@@ -56,7 +68,7 @@ export function SentinelStage({ rig, hero = false }: Props & { hero?: boolean })
         if (e.key === 'Escape') motion?.release();
       }}>
       <canvas ref={canvas} aria-hidden="true" />
-      {hero && <canvas ref={rig.guides} width={1} height={1} aria-hidden="true" />}
+      {hero && <canvas ref={guides} width={1} height={1} aria-hidden="true" />}
     </button>}
   </div>;
 }

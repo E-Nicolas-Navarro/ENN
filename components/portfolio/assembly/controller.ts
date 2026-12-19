@@ -1,14 +1,16 @@
+import { bindSceneDrag } from '@/lib/scene-drag';
 import { createStage, home, type View } from './stage';
 
 export type Controller = Awaited<ReturnType<typeof connect>>;
 type Nodes = Parameters<typeof createStage>[0] & {
   slider: HTMLInputElement;
+  grip: HTMLSpanElement;
   select: (chapter: number) => void;
   failure: () => void;
 };
 
 export async function connect(nodes: Nodes, abort: AbortController) {
-  const { canvas, slider, select, failure } = nodes;
+  const { canvas, slider, grip, select, failure } = nodes;
   const signal = abort.signal;
   const scene = await createStage(nodes, signal);
   if (signal.aborted) {
@@ -77,43 +79,29 @@ export async function connect(nodes: Nodes, abort: AbortController) {
     request();
   }
 
-  // Keep the page vertically scrollable on touch screens. The rail owns
-  // disassembly; dragging on the drawing orbits the same physical parts.
-  let hand: { id: number; x: number; y: number; time: number; dragging: boolean; velocity: number } | null = null;
-  canvas.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    speed = 0;
-    orient = null;
-    canvas.setPointerCapture(e.pointerId);
-    hand = { id: e.pointerId, x:e.clientX, y:e.clientY, time:e.timeStamp, dragging:false, velocity:0 };
-  }, { signal });
-  canvas.addEventListener('pointermove', e => {
-    if (!hand || e.pointerId !== hand.id) return;
-    const dx = e.clientX - hand.x, dy = e.clientY - hand.y;
-    if (!hand.dragging && Math.hypot(dx,dy) < 4) return;
-    hand.dragging = true;
-    const delta = -dx * 5 / canvas.clientWidth;
-    view.yaw += delta;
-    if (e.pointerType !== 'touch') view.elevation = tilt(view.elevation + dy * 2 / canvas.clientHeight);
-    const velocity = delta * 1000 / Math.max(8, e.timeStamp - hand.time);
-    hand.velocity = .45*hand.velocity + .55*velocity;
-    hand.time = e.timeStamp;
-    hand.x = e.clientX; hand.y = e.clientY;
-    request();
-  }, { signal });
-  canvas.addEventListener('pointerup', e => {
-    if (!hand || e.pointerId !== hand.id) return;
-    if (hand.dragging) {
-      if (e.timeStamp - hand.time < 70) speed = Math.max(-3, Math.min(3,hand.velocity));
-    } else {
+  let velocity = 0;
+  bindSceneDrag(canvas, signal, {
+    start() {
+      speed = velocity = 0;
+      orient = null;
+    },
+    move({ dx, dy, dt }) {
+      const delta = -dx * 5 / canvas.clientWidth;
+      view.yaw += delta;
+      view.elevation = tilt(view.elevation + dy * 2 / canvas.clientHeight);
+      velocity = .45 * velocity + .55 * delta * 1000 / Math.max(8, dt);
+      request();
+    },
+    release(idle) {
+      if (idle < 70) speed = Math.max(-3, Math.min(3, velocity));
+      request();
+    },
+    tap({ clientX, clientY }) {
       const rect = canvas.getBoundingClientRect();
-      const part = scene.pick(e.clientX - rect.left, e.clientY - rect.top);
+      const part = scene.pick(clientX - rect.left, clientY - rect.top);
       if (part !== undefined) select(part);
-    }
-    hand = null;
-    request();
-  }, { signal });
-  canvas.addEventListener('lostpointercapture', () => { hand = null; }, { signal });
+    },
+  });
   canvas.addEventListener('keydown', e => {
     if (e.key === 'Home') { e.preventDefault(); reset(); return; }
     if (!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)) return;
@@ -130,6 +118,28 @@ export async function connect(nodes: Nodes, abort: AbortController) {
   reduced.addEventListener('change', request, { signal });
   slider.addEventListener('pointerdown', () => { sweep = null; }, { signal });
   slider.addEventListener('input', () => setStroke(slider.valueAsNumber/100), { signal });
+
+  // A native range seeks on touchstart, even when the user just scrolls.
+  // On touch screens defer the seek and let an off-center grab keep its
+  // offset. Keyboard and assistive technology still use the actual range.
+  let left = 0, travel = 1, offset = 0;
+  function scrub(x: number) {
+    setStroke(Math.round(clamp((x - left) / travel) * 100) / 100);
+  }
+  bindSceneDrag(grip, signal, {
+    start({ clientX }) {
+      const bounds = slider.getBoundingClientRect();
+      const thumb = parseFloat(getComputedStyle(slider).getPropertyValue('--thumb'));
+      left = bounds.left + thumb / 2;
+      travel = Math.max(1, bounds.width - thumb);
+      const distance = clientX - left - view.stroke * travel;
+      const holding = Math.abs(distance) <= thumb / 2;
+      if (holding) sweep = null;
+      offset = holding ? distance : 0;
+    },
+    move: ({ clientX }) => scrub(clientX - offset),
+    tap: ({ clientX }) => scrub(clientX),
+  });
   // Loading can happen just below the fold. Do not spend the opening
   // stroke out of sight, or run the render loop while the hero is visible.
   const entrance = new IntersectionObserver(([entry]) => {

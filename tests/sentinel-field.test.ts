@@ -22,6 +22,21 @@ async function model(name: string) {
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(Uint8Array.from(data).buffer, '');
 }
 
+test('the far shoulder and its markings stay on the rigid side of the garment', async () => {
+  const { scene } = await model('wardrobe');
+  const mantle = scene.getObjectByName('Mantle');
+  assert.ok(mantle);
+  for (const finish of ['Basalt ceramic', 'Oxide bar']) {
+    const piece = mantle.children.find(m => m instanceof Mesh && m.material.name.includes(finish));
+    assert.ok(piece instanceof Mesh, finish);
+    const p = piece.geometry.getAttribute('position');
+    // Outside the moving cuff in sentinel-wardrobe.ts, even at the upper rim.
+    for (let i = 0; i < p.count; i++) {
+      assert.ok(p.getX(i) <= -.36 || p.getZ(i) <= .12 || p.getY(i) <= -.562, finish);
+    }
+  }
+});
+
 test('the exploded drawing keeps the entire published V6 and shares its vertex buffers', async () => {
   const { scene, asset } = await model('sentinel');
   const map: PartMap = JSON.parse(readFileSync('components/portfolio/assembly/assembly.json', 'utf8'));

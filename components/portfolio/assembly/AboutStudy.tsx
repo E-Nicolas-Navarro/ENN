@@ -17,6 +17,7 @@ export default function AboutStudy({ standalone = false }: { standalone?: boolea
   const axes = useRef<SVGPathElement>(null);
   const scale = useRef<HTMLSpanElement>(null);
   const slider = useRef<HTMLInputElement>(null);
+  const grip = useRef<HTMLSpanElement>(null);
   const stage = useRef<Controller | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'still'>('loading');
   const selected = useRef(0);
@@ -44,7 +45,7 @@ export default function AboutStudy({ standalone = false }: { standalone?: boolea
         if (abort.signal.aborted) return;
         const controls = await connect({
           canvas: canvas.current!, leaders: leaders.current!, axes: axes.current!,
-          scale: scale.current!, slider: slider.current!, select, failure,
+          scale: scale.current!, slider: slider.current!, grip: grip.current!, select, failure,
         }, abort);
         if (abort.signal.aborted) return;
         stage.current = controls;
@@ -122,6 +123,7 @@ export default function AboutStudy({ standalone = false }: { standalone?: boolea
       <div className={s.rail}>
         <button onClick={() => stage.current?.setStroke(0, true)} disabled={!ready}>Assembled</button>
         <input ref={slider} aria-label="Separate the parts" type="range" defaultValue={0} min={0} max={100} disabled={!ready} />
+        <span className={s.grip} ref={grip} aria-hidden="true" />
         <button onClick={() => stage.current?.setStroke(1, true)} disabled={!ready}>Exploded</button>
       </div>
     </figure>

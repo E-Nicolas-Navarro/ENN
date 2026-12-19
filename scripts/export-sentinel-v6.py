@@ -108,7 +108,11 @@ def array(collection, prop, dimension=1, dtype=np.int32):
 def extract():
     geometry = [o for o in scene.objects if o.type in ('MESH','CURVE')]
     if dressed:
-        geometry = [o for o in geometry if wardrobe.include(o)]
+        from sentinel_v6 import pauldron
+        # Fit the new hard shell in the export copy, not the V5 source garment.
+        far = scene.objects['Shoulder · far shell']
+        geometry = [o for o in geometry if o != far and wardrobe.include(o)]
+        geometry.extend(pauldron.build(scene))
         tree = wardrobe.pattern(scene,convert,args.out)
     # Keep the rolled panel edges; change only lathe fillets and small cable
     # sections on this copy. No silhouette or back surface is discarded.
