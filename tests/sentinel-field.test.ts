@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  Camera, Color, Float32BufferAttribute, LineSegments, Matrix4, Mesh, Object3D, PerspectiveCamera,
+  BufferGeometry, Camera, Color, Float32BufferAttribute, Int16BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute,
+  LineSegments, Matrix4, Mesh, Object3D, PerspectiveCamera,
   PlaneGeometry, Points, Scene, ShaderMaterial, Vector3, Vector4,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -290,7 +291,7 @@ test('a second tap fades the previous anchor while the new glint follows the mov
   } finally { touch.dispose(); plane.dispose(); }
 });
 
-test('the contact pass traces edges without replaying the opening guides or particles', () => {
+test('the contact pass traces edges without replaying the opening guides or particles', async () => {
   const world = new Scene(), camera = new PerspectiveCamera();
   const head = new Mesh(new PlaneGeometry(.1,.1),new ShaderMaterial());
   head.name = 'Head';
@@ -311,6 +312,15 @@ test('the contact pass traces edges without replaying the opening guides or part
     },
   });
   try {
+    let prepared = 0;
+    await take.prepare({ compileAsync: async scene => {
+      scene.traverse(node => {
+        if (node instanceof Points) assert.ok(node.geometry.attributes.position.count > 0);
+      });
+      prepared++;
+      return scene;
+    } }, new AbortController().signal);
+    assert.equal(prepared, 3);
     take.draw(1,camera,'opening');
     assert.deepEqual(passes.splice(0),['contours','guides','dust']);
     take.press(.6,.4);
@@ -326,6 +336,25 @@ test('the contact pass traces edges without replaying the opening guides or part
     head.geometry.dispose();
     head.material.dispose();
   }
+});
+
+test('interleaved V6 positions produce the same grains as Three’s normalized attribute reader', () => {
+  const vertices = [-32768, 0, 122, -31000, 400, 122, -32000, 4500, -700];
+  const packed = new InterleavedBuffer(new Int16Array([
+    7, ...vertices.slice(0,3), 8, ...vertices.slice(3,6), 9, ...vertices.slice(6),
+  ]), 4);
+  const mesh = new Mesh(new BufferGeometry().setIndex([0,1,2]), new ShaderMaterial());
+  const lens = new Vector3(-1, 0, 0);
+  mesh.geometry.setAttribute('position', new Int16BufferAttribute(vertices, 3, true));
+  const reference = sampleSkin(mesh, lens);
+  mesh.geometry.setAttribute('position', new InterleavedBufferAttribute(packed, 3, 1, true));
+  const result = sampleSkin(mesh, lens);
+  assert.ok(result.attributes.position.count > 0);
+  assert.deepEqual(result.attributes.position.array, reference.attributes.position.array);
+  result.dispose();
+  reference.dispose();
+  mesh.geometry.dispose();
+  mesh.material.dispose();
 });
 
 test('the dust is area-sampled, repeatable, and attached to the correct fabric coordinates', () => {

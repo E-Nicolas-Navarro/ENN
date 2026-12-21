@@ -17,9 +17,18 @@ npm run build
 npm start
 ```
 
-Next.js 16 App Router; ready for a standard Vercel Next.js deployment (not deployed). No environment variables required. Search indexing disabled while the portfolio is a prototype.
+Next.js 16 App Router. No environment variables are required to build.
+
+## Public pages and search
+
+- `https://www.enicolasnavarro.com/` is the canonical host. The homepage and the nine `/work/[slug]` pages are static. Regular clicks keep the inline viewer; copying a link, opening a new tab or loading it without scripts shows the standalone project. Keep the slugs in `components/portfolio/works.ts` stable.
+- `lib/portfolio-seo.ts` supplies page metadata and linked data. `/share/portfolio.jpg` and `/share/[slug].jpg` are generated from the approved stills at build time. Only add published work and assets to the catalogue. Files under `public/` are served even if nothing links to them.
+- Production allows indexing. Vercel preview builds and all `/lab` pages request `noindex`; that is not access control. Check `/robots.txt`, `/sitemap.xml`, a project URL and its share image after deployment.
+- [Verify the domain in Search Console](https://support.google.com/webmasters/answer/9008080) via DNS, then submit `https://www.enicolasnavarro.com/sitemap.xml`. For URL-prefix verification instead, set the optional build variable `GOOGLE_SITE_VERIFICATION` to the meta tag’s **content value** and redeploy. Use URL Inspection to check the live homepage and request indexing. [Google’s crawling guidance](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl).
 
 ## Sentinel 04
+
+The name, role and work link render without waiting for WebGL. The intro plays automatically on desktop and mobile. Reduced motion, a browser-reported data saver or missing WebGL 2 shows a still instead. Data saver also keeps the About drawing static. Both V6 models use Meshopt and quantized geometry with procedural shading, not Draco or image textures. Fonts and V6 GLBs have a one-day browser cache lifetime.
 
 The homepage opens inside the primary lens of the V6 field portrait. Move the pointer or use the arrow keys to turn the head. Hover over the copy to see the guides. Click, tap or press Enter to pulse the green lights and briefly trace the contours without changing the camera. Keyboard activation starts at the lens.
 

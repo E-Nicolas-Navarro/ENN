@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { profile } from '../profile';
+import { isDataSaving } from '@/lib/data-saving';
 import { ArrowLeft, ArrowRight, Plus, RotateCcw, Rotate3D } from 'lucide-react';
 import type { Controller } from './controller';
 import { chapters, number } from './chapters';
@@ -19,7 +20,7 @@ export default function AboutStudy({ standalone = false }: { standalone?: boolea
   const slider = useRef<HTMLInputElement>(null);
   const grip = useRef<HTMLSpanElement>(null);
   const stage = useRef<Controller | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'still'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'still' | 'saving'>('loading');
   const selected = useRef(0);
   const [active, setActive] = useState(0);
   const [ink, setInk] = useState(true);
@@ -40,6 +41,7 @@ export default function AboutStudy({ standalone = false }: { standalone?: boolea
       abort.abort();
     }
     async function start() {
+      if (isDataSaving()) return setStatus('saving');
       try {
         const { connect } = await import('./controller');
         if (abort.signal.aborted) return;
@@ -114,10 +116,11 @@ export default function AboutStudy({ standalone = false }: { standalone?: boolea
         {!ready && <div className={s.placeholder}>
           <picture>
             <source media="(prefers-reduced-motion: reduce)" srcSet="/studies/sentinel/v6/exploded.webp" />
-            <img loading="lazy" src={'/studies/sentinel/v6/' + (status === 'still' ? 'exploded' : 'assembled') + '.webp'}
+            <img loading="lazy" src={'/studies/sentinel/v6/' + (status === 'loading' ? 'assembled' : 'exploded') + '.webp'}
               alt="Technical drawing of Sentinel’s head, optical assembly and neck pistons." />
           </picture>
-          <span role="status">{status === 'still' ? 'Static view · 3D unavailable' : 'Preparing drawing…'}</span>
+          <span role="status">{status === 'loading' ? 'Preparing drawing…' :
+            status === 'saving' ? 'Static view · Data saver' : 'Static view · 3D unavailable'}</span>
         </div>}
       </div>
       <div className={s.rail}>

@@ -10,6 +10,7 @@ import type { Sequence, Still } from './works';
 export function ProjectImage({ image, thumbnail = false }: { image: Still; thumbnail?: boolean }) {
   return <span className={styles.still}>
     <Image src={image.src} alt={thumbnail ? '' : image.alt} fill
+      loading={thumbnail ? 'lazy' : 'eager'} fetchPriority={thumbnail ? 'low' : 'high'}
       sizes={thumbnail
         ? '(max-width: 660px) 100vw, (max-width: 1023px) 25vw, (max-width: 1600px) 18vw, 288px'
         : '(max-width: 959px) 94vw, (max-width: 1600px) 56vw, 880px'} />

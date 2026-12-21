@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { isDataSaving, watchDataSaving } from '@/lib/data-saving';
+import { loadPortrait } from '@/lib/sentinel-model';
 import type { HeroTake } from '@/lib/sentinel-lens/shot';
 import type { SentinelScene } from '@/lib/sentinel-scene';
 import type { NeuralHood } from '@/lib/sentinel-nedo';
@@ -27,18 +29,26 @@ export function useSentinel(active: boolean, presentation: 'hero' | 'study' = 's
 
   useEffect(() => {
     if (presentation !== 'hero') return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setIntro('static');
-    // A slow GPU or network should not hold the name hostage.
+    // Allow the comparison's lettering to play even on a slow GPU.
     const late = setTimeout(() => setIntro(i => i === 'pending' ? 'play' : i), 2400);
     return () => clearTimeout(late);
   }, [presentation]);
 
   useEffect(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setPaused(reduced.matches);
+    const update = () => {
+      const saving = isDataSaving();
+      setPaused(reduced.matches || saving);
+      if (reduced.matches || saving) setIntro('static');
+      if (saving) setStarted(false); // Abort a pending download as well.
+    };
     update();
+    const unwatch = watchDataSaving(update);
     reduced.addEventListener('change', update);
-    return () => reduced.removeEventListener('change', update);
+    return () => {
+      unwatch();
+      reduced.removeEventListener('change', update);
+    };
   }, []);
 
   useEffect(() => {
@@ -75,21 +85,34 @@ export function useSentinel(active: boolean, presentation: 'hero' | 'study' = 's
       setFailed(true);
       setIntro(i => i === 'pending' ? 'static' : i);
     }
-    function resize() { instance?.resize(); instance?.draw(0); }
+    let width = 0, height = 0;
+    function resize() {
+      if (!target || !instance) return;
+      // ResizeObserver also reports the initial size right after observe().
+      if (width === target.clientWidth && height === target.clientHeight) return;
+      width = target.clientWidth;
+      height = target.clientHeight;
+      instance.resize();
+      instance.draw(0);
+    }
     const observer = new ResizeObserver(resize);
     target.addEventListener('webglcontextlost', fail);
     async function start(node: HTMLCanvasElement) {
       try {
-        const { createSentinel } = presentation === 'hero'
-          ? await import('@/lib/sentinel-field')
-          : await import('@/lib/sentinel-scene');
-        if (abort.signal.aborted) return;
-        instance = await createSentinel(node, abort.signal, guides.current);
+        if (presentation === 'hero') {
+          if (isDataSaving()) return;
+          instance = await loadPortrait(node, abort.signal, guides.current);
+        } else {
+          const { createSentinel } = await import('@/lib/sentinel-scene');
+          if (abort.signal.aborted) return;
+          instance = await createSentinel(node, abort.signal, guides.current);
+        }
         if (abort.signal.aborted) return instance.dispose();
         if (presentation === 'hero') {
           const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-          if (!reduced.matches) instance.startIntro('boot');
-          setIntro(i => i === 'pending' ? reduced.matches ? 'static' : 'play' : i);
+          const still = reduced.matches || isDataSaving();
+          if (!still) instance.startIntro('boot');
+          setIntro(still ? 'static' : 'play');
           // Changing the system setting should leave a finished portrait,
           // unlike a manual pause, which holds the exact frame.
           reduced.addEventListener('change', e => {

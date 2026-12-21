@@ -318,11 +318,11 @@
   from { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .inline:not([hidden]) { animation: unfold 520ms cubic-bezier(.32, .72, 0, 1) backwards; }
-  .inline:not([hidden]) > * { animation: rise 520ms cubic-bezier(.32, .72, 0, 1) backwards; }
+  .listed .inline:not([hidden]) { animation: unfold 520ms cubic-bezier(.32, .72, 0, 1) backwards; }
+  .listed .inline:not([hidden]) > * { animation: rise 520ms cubic-bezier(.32, .72, 0, 1) backwards; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .inline:not([hidden]) { animation: appear 200ms ease-out backwards; }
+  .listed .inline:not([hidden]) { animation: appear 200ms ease-out backwards; }
 }
 
 @media (min-width: 661px) and (max-width: 1023px) {

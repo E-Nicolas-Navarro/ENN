@@ -4,7 +4,7 @@ import {
   Layers, MonitorPlay, Plus, ScanLine, ScanSearch, SquareSplitHorizontal, Trophy, X,
 } from 'lucide-react';
 
-import { useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import YouTubeLite from '../YouTubeLite';
 import { TruckGallery, TruckComparison, TruckMatte, number, views } from './Frutal';
@@ -14,7 +14,8 @@ import { glideBy, jumpBy } from '@/lib/scroll';
 import { KineticDetails, details } from './Kinetic';
 import { RenderPasses } from './RenderPasses';
 import { FramePlayer, ProjectImage } from './ProjectMedia';
-import { tagFor, type CaseStudy } from './works';
+import { tagFor, workPath, type CaseStudy } from './works';
+import { artist } from './profile';
 
 // The row separators are the horizontal guides. Only the thumbnail column
 // needs a vertical pair, with space for the coordinates above/below the art.
@@ -116,11 +117,13 @@ function Artwork({ work }: { work: CaseStudy }) {
   </figure>;
 }
 
-function WorkDetail({ work, close }: { work: CaseStudy; close: () => void }) {
+export function WorkDetail({ work, close }: { work: CaseStudy; close?: () => void }) {
+  const Heading = close ? 'h3' : 'h2';
   return <section className={styles.project} aria-labelledby={`title-${work.id}`}>
+    {work.id === 'frutal' && <TruckMatte />}
     <Artwork work={work} />
     <div className={styles.story}>
-      <h3 className={styles.label}>My contribution</h3>
+      <Heading className={styles.label}>My contribution</Heading>
       <p className={styles.note}>{work.note}</p>
       <p>{studio(work.description)}</p>
       {work.process && <p>{work.process}</p>}
@@ -136,7 +139,7 @@ function WorkDetail({ work, close }: { work: CaseStudy; close: () => void }) {
       <a href={work.article.url} target="_blank" rel="noreferrer">
         {work.article.label ?? 'Read the team’s article'} <ArrowUpRight aria-hidden size="1em" />
       </a>
-      <button onClick={close}>Back to work <ArrowUp aria-hidden size="1em" /></button>
+      {close && <button onClick={close}>Back to work <ArrowUp aria-hidden size="1em" /></button>}
     </footer>
   </section>;
 }
@@ -145,8 +148,7 @@ export default function WorkGrid({ works }: { works: CaseStudy[] }) {
   const [active, setActive] = useState<CaseStudy['id'] | null>(null);
   const origin = useRef({ id: '', top: 0 });
 
-  function open(e: MouseEvent<HTMLButtonElement>, id: CaseStudy['id']) {
-    const source = e.currentTarget;
+  function open(source: HTMLElement, id: CaseStudy['id']) {
     origin.current = { id: source.id, top: source.getBoundingClientRect().top };
     // Opening a second project can remove a tall sheet above this one.
     // Measure the new row only after that change, not the old document offset.
@@ -160,7 +162,7 @@ export default function WorkGrid({ works }: { works: CaseStudy[] }) {
     glideBy(here);
   }
 
-  function close() {
+  function collapse() {
     const bar = active && document.getElementById(`open-${active}`);
     const from = Math.max(0, bar ? bar.getBoundingClientRect().top : 0);
     flushSync(() => setActive(null));
@@ -176,22 +178,79 @@ export default function WorkGrid({ works }: { works: CaseStudy[] }) {
     glideBy(from - top);
   }
 
+  // A normal click keeps the inline sheet and the live hero. A new tab,
+  // a crawler or a reload gets the same project at its static, shareable URL.
+  function visit(event: MouseEvent<HTMLAnchorElement>, work: CaseStudy) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (active === work.id) return close();
+    const state = { ennWork: work.id };
+    if (history.state?.ennWork) history.replaceState(state, '', workPath(work));
+    else if (location.pathname === '/') history.pushState(state, '', workPath(work));
+    // An inline row can be thousands of pixels down. That scroll offset
+    // has no meaning when the same URL reloads as a standalone project.
+    if (history.state?.ennWork) history.scrollRestoration = 'manual';
+    open(event.currentTarget, work.id);
+  }
+
+  function close() {
+    if (history.state?.ennWork === active) history.back();
+    else collapse(); // a local lab must never replace its own URL
+  }
+
+  useEffect(() => {
+    if (!active || history.state?.ennWork !== active) return;
+    const project = works.find(work => work.id === active);
+    const title = document.title;
+    if (project) document.title = project.name + ' | ' + artist.name;
+
+    // The inline sheet lives in the home document, but the URL belongs to
+    // the project. Restore the home path before Lenis or the browser resolves
+    // a section link, otherwise a copied /work/...#about opens the wrong page.
+    function navigate(event: globalThis.MouseEvent) {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!link) return;
+      history.pushState(null, '', '/' + link.hash);
+      history.scrollRestoration = 'auto';
+      flushSync(() => setActive(null));
+    }
+    document.addEventListener('click', navigate);
+    return () => {
+      document.removeEventListener('click', navigate);
+      document.title = title;
+    };
+  }, [active, works]);
+
+  const restore = useEffectEvent((event: PopStateEvent) => {
+    const work = works.find(item => item.id === event.state?.ennWork);
+    if (work && work.id !== active) {
+      const row = document.getElementById(`open-${work.id}`);
+      if (row) open(row, work.id);
+    } else if (!work && active) collapse();
+  });
+
+  useEffect(() => {
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
   return <div className={styles.grid}>
-    <TruckMatte />
     {works.map((work, index) => {
       const expanded = active === work.id;
       const panel = `work-${work.id}`;
-      const title = `View project: ${work.name}`;
       return <article key={work.id} className={styles.listed}
         onPointerEnter={e => measureRow(e.currentTarget)}
         aria-label={work.name} onKeyDown={e => {
           if (expanded && !document.fullscreenElement && !e.defaultPrevented && e.key === 'Escape') close();
         }}>
-        <button className={styles.row} id={`open-${work.id}`} aria-expanded={expanded} aria-controls={panel}
-          aria-label={expanded ? `Close: ${work.name}` : title}
-          aria-describedby={expanded ? undefined : `${panel}-summary`}
+        <a className={styles.row} href={workPath(work)} id={`open-${work.id}`}
+          aria-expanded={expanded} aria-controls={panel}
+          onKeyDown={e => {
+            if (e.key === ' ' && !e.repeat) { e.preventDefault(); e.currentTarget.click(); }
+          }}
           onFocus={e => measureRow(e.currentTarget)}
-          onClick={e => expanded ? close() : open(e, work.id)}>
+          onClick={e => visit(e, work)}>
           <span className={styles.index} aria-hidden>{number(index)}</span>
           {!expanded && <>
             <ProjectImage image={work.image} thumbnail />
@@ -205,10 +264,10 @@ export default function WorkGrid({ works }: { works: CaseStudy[] }) {
             </span>}
           </span>
           {expanded ? <span className={styles.close}>Close <X aria-hidden size={22} /></span> : <>
-            <span className={styles.description} id={`${panel}-summary`}>{work.summary}</span>
+            <span className={styles.description}>{work.summary}</span>
             <span className={styles.mark} aria-hidden><Plus /><ArrowDownRight /></span>
           </>}
-        </button>
+        </a>
         <div id={panel} hidden={!expanded} className={`${sheet.theme} ${sheet.wrap} ${styles.inline}`}>
           {expanded && <WorkDetail work={work} close={close} />}
         </div>

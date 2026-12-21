@@ -25,6 +25,8 @@ export type Study = { name: string; caption: string; credit: string } & (
 
 export type CaseStudy = {
   id: 'usavionix' | 'kinetic' | 'frutal' | 'basement' | 'ship' | 'until' | 'daylight' | 'nextjs-conf' | 'bview';
+  /** Public URL, independent of the grid order, title and legacy #open- anchors. */
+  slug: string;
   name: string;
   kind: string;
   /** Missing years are still to be confirmed by Nico. */
@@ -57,7 +59,7 @@ const chase = {
 
 export const works: CaseStudy[] = [
   {
-    id: 'usavionix', name: 'USAvionix', year: '2026',
+    id: 'usavionix', slug: 'usavionix', name: 'USAvionix', year: '2026',
     kind: 'Terrain & VFX',
     summary: 'I built the looping terrain, optimized the drone model and contributed to the VFX.',
     description: 'For USAvionix, our team at basement.studio built the site around a single flight. As you scroll, a drone banks over mountain ridges toward a wildfire in the valley.',
@@ -75,7 +77,7 @@ export const works: CaseStudy[] = [
     },
   },
   {
-    id: 'kinetic', name: 'Kinetic Rush', year: '2024',
+    id: 'kinetic', slug: 'kinetic-rush', name: 'Kinetic Rush', year: '2024',
     kind: 'Personal',
     summary: 'I built and lit the lab, corridor and street around a supplied run cycle.',
     description: 'For Pwnisher’s Kinetic Rush challenge, every artist started with the same run cycle. I had five seconds to take the chase outside.',
@@ -125,7 +127,7 @@ export const works: CaseStudy[] = [
     article: { title: 'Kinetic Rush', url: 'https://kineticrush.createwithclint.com/', label: 'View challenge' },
   },
   {
-    id: 'frutal', name: 'Destino Frutal', year: '2024',
+    id: 'frutal', slug: 'destino-frutal', name: 'Destino Frutal', year: '2024',
     kind: 'Short film',
     summary: 'I modeled the truck, made its worn materials and co-directed the short with Franco Camargo.',
     description: 'Franco Camargo and I made Destino Frutal in Blender. The full credits are at the end of the film.',
@@ -156,7 +158,7 @@ export const works: CaseStudy[] = [
     article: { title: 'Destino Frutal', url: 'https://www.youtube.com/watch?v=qyoi00mIv48', label: 'Film and credits' },
   },
   {
-    id: 'basement', name: 'basement.studio',
+    id: 'basement', slug: 'basement-studio', name: 'basement.studio',
     kind: '3D environment',
     website: 'https://basement.studio/',
     summary: 'I modeled our virtual office, packed textures into atlases and baked the lighting.',
@@ -171,7 +173,7 @@ export const works: CaseStudy[] = [
     article: { title: 'New Digital HQ', url: 'https://basement.studio/post/new-digital-hq-pt-1' },
   },
   {
-    id: 'ship', name: 'Vercel Ship 2025', year: '2025',
+    id: 'ship', slug: 'vercel-ship-2025', name: 'Vercel Ship 2025', year: '2025',
     kind: 'Shader & render',
     summary: 'I worked on the sets and built the shader that turns objects into liquid-black silhouettes.',
     description: 'For the opening film by basement.studio, I combined position masks with procedural noise in Blender to control how the liquid spreads.',
@@ -185,7 +187,7 @@ export const works: CaseStudy[] = [
     article: { title: 'Behind the Ship', url: 'https://basement.studio/post/behind-the-ship' },
   },
   {
-    id: 'until', name: 'Until',
+    id: 'until', slug: 'until', name: 'Until',
     kind: 'Particles',
     website: 'https://www.untillabs.com/',
     summary: 'I mapped 65,536 particles to pixels in three textures for the homepage scroll.',
@@ -200,7 +202,7 @@ export const works: CaseStudy[] = [
     article: { title: 'Until: Giving Cryopreservation Its True Identity', url: 'https://basement.studio/post/until-giving-cryopreservation-its-true-identity' },
   },
   {
-    id: 'daylight', name: 'Daylight',
+    id: 'daylight', slug: 'daylight-dc-1', name: 'Daylight',
     kind: 'Rendering',
     website: 'https://daylightcomputer.com/',
     summary: 'I rendered the DC-1 in changing light so visitors could scroll from morning to night.',
@@ -215,7 +217,7 @@ export const works: CaseStudy[] = [
     article: { title: 'Elevating Daylight’s GTM Strategy', url: 'https://basement.studio/post/elevating-daylights-gtm-strategy' },
   },
   {
-    id: 'nextjs-conf', name: 'Next.js Conf', year: '2023–2024',
+    id: 'nextjs-conf', slug: 'nextjs-conf', name: 'Next.js Conf', year: '2023–2024',
     kind: '3D for the web',
     summary: 'I created the 3D assets for the 2023 and 2024 conference homepages.',
     description: 'The 2024 homepage paired translucent blue cubes with an interactive grid. I worked with the team at basement.studio to develop the visuals.',
@@ -231,7 +233,7 @@ export const works: CaseStudy[] = [
     },
   },
   {
-    id: 'bview', name: 'B-View',
+    id: 'bview', slug: 'b-view', name: 'B-View',
     kind: 'Tool',
     summary: 'I built the tool I use every day to inspect, optimize and compare 3D models.',
     description: 'I use B-View every day to check geometry, attributes, textures and compression before a model goes on the web. I can optimize a file and compare two versions side by side.',
@@ -248,4 +250,8 @@ export const works: CaseStudy[] = [
 
 export function tagFor(work: CaseStudy) {
   return work.year ? `${work.kind} / ${work.year}` : work.kind;
+}
+
+export function workPath(work: CaseStudy) {
+  return `/work/${work.slug}`;
 }

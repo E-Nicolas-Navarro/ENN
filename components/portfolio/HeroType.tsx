@@ -48,5 +48,6 @@ export function Decode({ text, play, delay = 0, duration = .5 }: { text: string;
       if (!finished) decoded.current = false;
     };
   }, [play, text, delay, duration]);
+  if (!play) return <span>{text}</span>;
   return <><span className="sr-only">{text}</span><span aria-hidden="true">{shown}</span></>;
 }

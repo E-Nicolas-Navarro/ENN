@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, Camera, DepthTexture, Mesh, NearestFilter, PlaneGeometry, Points,
+  AdditiveBlending, BufferGeometry, Camera, DepthTexture, Mesh, NearestFilter, PlaneGeometry, Points,
   Scene, ShaderMaterial, Vector2, Vector4, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import type { createFieldRig } from '../sentinel-field-rig';
@@ -7,6 +7,7 @@ import { createContact } from './contact.ts';
 import { compose, grainFragment, grainVertex, normalPass } from './exposure.ts';
 import { createRuling } from './ruling.ts';
 import { sampleSkin } from './samples.ts';
+import { yieldToBrowser } from '../yield-to-browser.ts';
 import { DURATION, exposure } from './shot.ts';
 
 const screenVertex = /* glsl */ `
@@ -54,10 +55,7 @@ export function createLinework({ renderer, world, rig, viewport }: {
   // The negative and the grains borrow the live vertex transforms. They
   // never change the materials or reparent parts of the original assembly.
   const films = new Map<ShaderMaterial, { solid: ShaderMaterial; dust: ShaderMaterial }>();
-  const samples: Points[] = [];
-  // Queue the final materials as well, before the first frame. Compiling
-  // them only when the paint arrives would stall the dolly mid-shot.
-  renderer.compile(world,rig.camera);
+  const samples: { mesh: Mesh; grains: Points }[] = [];
   world.updateMatrixWorld(true);
   world.traverse(mesh => {
     if (!(mesh instanceof Mesh)) return;
@@ -76,7 +74,7 @@ export function createLinework({ renderer, world, rig, viewport }: {
     }
     const { solid, dust } = films.get(m)!;
     const mask = new Mesh(mesh.geometry, solid);
-    const grains = new Points(sampleSkin(mesh,lens), dust);
+    const grains = new Points(new BufferGeometry(), dust);
     for (const copy of [mask, grains]) {
       copy.matrixAutoUpdate = copy.matrixWorldAutoUpdate = false;
       copy.matrixWorld = mesh.matrixWorld;
@@ -84,10 +82,28 @@ export function createLinework({ renderer, world, rig, viewport }: {
     }
     drawing.add(mask);
     sky.add(grains);
-    samples.push(grains);
+    samples.push({ mesh, grains });
   });
   return {
     duration: DURATION,
+    async prepare(compiler: Pick<WebGLRenderer, 'compileAsync'>, signal: AbortSignal) {
+      const contours = compiler.compileAsync(drawing, rig.camera);
+      const overlay = compiler.compileAsync(screen, flat);
+      // Sample all triangles, but not in one long task. This runs once,
+      // never in the render loop or when the user replays the shot.
+      let start = performance.now();
+      for (const { mesh, grains } of samples) {
+        signal.throwIfAborted();
+        sampleSkin(mesh, lens, grains.geometry);
+        grains.geometry.computeBoundingSphere();
+        if (performance.now() - start >= 6) {
+          await yieldToBrowser();
+          start = performance.now();
+        }
+      }
+      signal.throwIfAborted();
+      await Promise.all([contours, overlay, compiler.compileAsync(sky, rig.camera)]);
+    },
     press: contact.press,
     scanning: contact.active,
     reset: contact.reset,
@@ -136,7 +152,7 @@ export function createLinework({ renderer, world, rig, viewport }: {
     },
     dispose() {
       for (const {solid,dust} of films.values()) { solid.dispose(); dust.dispose(); }
-      for (const points of samples) points.geometry.dispose();
+      for (const { grains } of samples) grains.geometry.dispose();
       contact.dispose();
       layer.dispose();
       guides.geometry.dispose();

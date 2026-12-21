@@ -2,7 +2,8 @@ import {
   BufferGeometry, Camera, Color, LinearSRGBColorSpace, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry,
   Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import { fieldContext, loadFieldModel } from './sentinel-model';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { yieldToBrowser } from './yield-to-browser';
 import { renderSize } from './gpu-budget';
 import { portraitCrop } from './hero-portrait';
 import { SentinelMotion } from './sentinel-motion';
@@ -19,12 +20,11 @@ import { createLinework } from './sentinel-lens/linework';
 import { amberFrame, createShot, type HeroTake, portraitCamera, registerOptic } from './sentinel-lens/shot';
 
 export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSignal,
+  { context, body, suit }: { context: WebGL2RenderingContext; body: GLTF; suit: GLTF },
   overlay?: HTMLCanvasElement | null) {
-  const context = fieldContext(canvas);
-  const [body, suit] = await Promise.all([
-    loadFieldModel('sentinel', signal),
-    loadFieldModel('wardrobe', signal),
-  ]);
+  // Let the browser handle input between decoding the meshes and building
+  // the renderer. The animation clock doesn't start until the first draw.
+  await yieldToBrowser();
   signal.throwIfAborted();
   const motion = new SentinelMotion();
   const rig = createFieldRig(body.scene, suit.scene.userData as FieldPose);
@@ -136,11 +136,6 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
   let assembling: IntroMode | null = null;
   function startIntro(mode: IntroMode, restart = false) {
     if ((!restart && assembling) || field.showWire.value || !motion.greet(restart)) return;
-    if (variant !== 'original' && !linework) {
-      rig.update(motion);
-      renderer.compile(screen,flat);
-      linework = createLinework({ renderer, world, rig, viewport });
-    }
     linework?.reset();
     assembling = mode;
     glow = reveal = 0;
@@ -181,7 +176,9 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     const dpr = Math.max(1.42, window.devicePixelRatio);
     const size = renderSize(width, height, dpr);
     const art = renderSize(crop.w, crop.h, dpr);
-    renderer.setSize(size.width, size.height, false);
+    if (canvas.width !== size.width || canvas.height !== size.height) {
+      renderer.setSize(size.width, size.height, false);
+    }
     field.resolution.value.set(art.width, art.height);
     const scale = size.width / width;
     viewport.set(Math.round(crop.x * scale), Math.round((height - crop.y - crop.h) * scale),
@@ -191,7 +188,9 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     open.set(0, viewport.y, viewport.x + viewport.z, viewport.w);
     frameGrains();
     corner.set(viewport.x, viewport.y);
-    aura?.resize(viewport.z, viewport.w);
+    if (aura && (aura.still?.image.width !== viewport.z || aura.still?.image.height !== viewport.w)) {
+      aura.resize(viewport.z, viewport.w);
+    }
   }
   function draw(seconds: number, neural: Float32Array | null = null) {
     if (overlay) motion.depth = heroDepth.value;
@@ -324,6 +323,25 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     cloud.dispose();
     aura?.dispose();
     renderer.dispose();
+  }
+  if (overlay) {
+    try {
+      // Size the buffer before linking any programs. Submit the final
+      // portrait first so the GPU can work while we sample the grains.
+      resize();
+      rig.update(motion);
+      const shell = renderer.compileAsync(world, camera);
+      const light = renderer.compileAsync(screen, flat);
+      const canopy = shadow.prepare(renderer);
+      await yieldToBrowser();
+      signal.throwIfAborted();
+      linework = createLinework({ renderer, world, rig, viewport });
+      await Promise.all([shell, light, canopy, linework.prepare(renderer, signal)]);
+      signal.throwIfAborted();
+    } catch (error) {
+      dispose();
+      throw error;
+    }
   }
   return { motion, draw, resize, dispose, setWireframe, startIntro, finishIntro, replay, pulse, triangleCount };
 }

@@ -48,11 +48,11 @@
   object-position: 61.6% 30%;
 }
 .cover .stage[data-ready=true] { transition: none; }
-.cover:has(.stage[data-ready=true]) img { visibility: hidden; }
-/* While the model loads the stage stays black. The still is only the
-   fallback: reduced motion, or no stage because WebGL failed. */
-@media (prefers-reduced-motion: no-preference) {
-  .cover:has(.stage) img { visibility: hidden; }
+.cover:has(.stage[data-ready=true]) img { display: none; }
+/* Begin the reveal on black. Without scripts, WebGL, or when saving
+   data or reducing motion, the poster stands in for the live portrait. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .cover:not([data-still=true]):has(.stage) img { display: none; }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   .cover img, .cover .stage canvas + canvas {

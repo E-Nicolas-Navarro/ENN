@@ -1,5 +1,3 @@
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { SENTINEL_FIELD } from './sentinel-motion';
 
 // Check the actual canvas before requesting the models. A device without
@@ -14,7 +12,7 @@ export function fieldContext(canvas: HTMLCanvasElement) {
 // compressed bytes for the lifetime of the page, not a mutable scene graph.
 let head: ArrayBuffer | undefined;
 
-export async function loadFieldModel(name: 'sentinel' | 'wardrobe', signal: AbortSignal) {
+async function bytes(name: 'sentinel' | 'wardrobe', signal: AbortSignal) {
   let source = name === 'sentinel' ? head : undefined;
   if (!source) {
     const response = await fetch(SENTINEL_FIELD + name + '.glb', { signal });
@@ -22,6 +20,29 @@ export async function loadFieldModel(name: 'sentinel' | 'wardrobe', signal: Abor
     source = await response.arrayBuffer();
     if (name === 'sentinel') head = source;
   }
+  return source;
+}
+
+export async function loadFieldModel(name: 'sentinel' | 'wardrobe', signal: AbortSignal) {
+  const [source, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    bytes(name, signal),
+    import('three/examples/jsm/loaders/GLTFLoader.js'),
+    import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+  ]);
   signal.throwIfAborted();
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(source, '');
+}
+
+// Keep the capability check lightweight. Once it passes, request both
+// models and the renderer in parallel instead of waiting for Three first.
+export async function loadPortrait(canvas: HTMLCanvasElement, signal: AbortSignal,
+  overlay: HTMLCanvasElement | null) {
+  const context = fieldContext(canvas);
+  const [body, suit, { createSentinel }] = await Promise.all([
+    loadFieldModel('sentinel', signal),
+    loadFieldModel('wardrobe', signal),
+    import('./sentinel-field'),
+  ]);
+  signal.throwIfAborted();
+  return createSentinel(canvas, signal, { context, body, suit }, overlay);
 }

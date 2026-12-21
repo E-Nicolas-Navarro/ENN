@@ -165,6 +165,7 @@ export function createHoodShadow(root: Object3D, field: Record<string, IUniform>
   });
   return {
     uniforms: { sunVP: { value: vp }, canopy: { value: depth } },
+    prepare(renderer: WebGLRenderer) { return renderer.compileAsync(caster, lamp); },
     update(renderer: WebGLRenderer) {
       const previous = renderer.getRenderTarget();
       try {

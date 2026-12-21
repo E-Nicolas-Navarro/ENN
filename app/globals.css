@@ -155,24 +155,24 @@ h2{font-weight:800;text-transform:uppercase;letter-spacing:-.045em;font-size:cla
 }
 .work-link span { font-size: var(--text-lg); }
 .work-link:hover, .hero-profession a:hover { color: var(--signal); }
-/* The copy follows the portrait's intro clock (lib/sentinel-intro.ts):
-   glyphs switch on while the grains register. The dot ignites with the
-   eyes at RECOGNITION (1.12s) and the rest arrives in the wake. */
+/* The comparisons replay the type along with the portrait. On the home
+   page the text is already visible; only the dot pulses with the eyes. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .identity-hero[data-intro=pending] .hero-person > * { opacity: 0; }
+  .identity-hero[data-copy=pending] .hero-person > * { opacity: 0; }
+  .identity-hero[data-intro=play] .hero-dot { animation: hero-ignite .62s cubic-bezier(.2,.8,.2,1) 1.06s both; }
+  .identity-hero[data-copy=play] .hero-dot { --ignite-from: 0; }
 }
-.identity-hero[data-intro=play] .glyph { animation: hero-glyph 1.05s ease-in-out var(--d) both; }
-.identity-hero[data-intro=play] .hero-profession { animation: hero-glyph 1.2s ease-in-out both; }
-.identity-hero[data-intro=play] .hero-dot { animation: hero-ignite .62s cubic-bezier(.2,.8,.2,1) 1.06s both; }
-.identity-hero[data-intro=play] .hero-positioning { animation: hero-lift 1s cubic-bezier(.2,.7,.2,1) 1.9s both; }
-.identity-hero[data-intro=play] .work-link { animation: hero-lift .7s cubic-bezier(.2,.7,.2,1) 2.15s both; }
+.identity-hero[data-copy=play] .glyph { animation: hero-glyph 1.05s ease-in-out var(--d) both; }
+.identity-hero[data-copy=play] .hero-profession { animation: hero-glyph 1.2s ease-in-out both; }
+.identity-hero[data-copy=play] .hero-positioning { animation: hero-lift 1s cubic-bezier(.2,.7,.2,1) 1.9s both; }
+.identity-hero[data-copy=play] .work-link { animation: hero-lift .7s cubic-bezier(.2,.7,.2,1) 2.15s both; }
 @keyframes hero-glyph {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @keyframes hero-ignite {
-  from { opacity: 0; text-shadow: 0 0 0 transparent; }
+  from { opacity: var(--ignite-from, 1); text-shadow: 0 0 0 transparent; }
   18% { opacity: 1; text-shadow: 0 0 .22em color-mix(in srgb, var(--signal) 90%, transparent), 0 0 .6em color-mix(in srgb, var(--signal) 50%, transparent); }
   to { opacity: 1; text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
 }

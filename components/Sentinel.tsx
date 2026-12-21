@@ -26,6 +26,7 @@ const directions: Record<string, [number, number]> = {
 export function SentinelStage({ rig, hero = false }: Props & { hero?: boolean }) {
   const portrait = hero ? fieldPortrait : sentinelPortrait;
   const { motion, paused, canvas, guides, failed } = rig;
+  const posterOnly = !hero || failed || rig.intro === 'static';
   const stage = useRef<HTMLButtonElement>(null);
   const point = useCallback((clientX: number, clientY: number, hold?: number) => {
     const bounds = stage.current!.getBoundingClientRect();
@@ -48,10 +49,10 @@ export function SentinelStage({ rig, hero = false }: Props & { hero?: boolean })
     return () => controller.abort();
   }, [failed, motion, paused, point]);
 
-  return <div className={hero ? `${styles.portrait} ${styles.cover}` : styles.portrait}>
+  return <div className={hero ? `${styles.portrait} ${styles.cover}` : styles.portrait} data-still={rig.intro === 'static'}>
     <Image src={portrait.image} alt={portrait.alt}
       placeholder="blur" sizes={hero ? '(max-width: 760px) 125vw, (max-aspect-ratio: 9/10) 125vw, 75vw' : '(max-width: 700px) 95vw, 70vh'}
-      loading="eager" fetchPriority="high" />
+      loading={posterOnly ? 'eager' : 'lazy'} fetchPriority={posterOnly ? 'high' : 'auto'} />
     {!failed && <button ref={stage} type="button" className={styles.stage} data-ready={!!motion} disabled={!motion || paused}
       aria-label={hero ? 'Sentinel. Use arrow keys to look around and Enter to pulse the lights and trace the contours.'
         : 'Focus. Use arrow keys to look around and Enter to focus.'}
