@@ -51,6 +51,19 @@ test('each page has a unique search snippet and a matching social card and canon
   for (const values of [titles, descriptions, cards]) assert.equal(values.size, pages.length);
 });
 
+test('the homepage and every project identify the same X account and public profiles', () => {
+  assert.equal(artist.x, 'https://x.com/_Nico_brc_');
+  assert.equal(artist.xHandle, '@_Nico_brc_');
+  for (const work of pages) {
+    const { twitter } = pageMetadata(work);
+    assert.equal(twitter?.site, artist.xHandle);
+    assert.equal(twitter?.creator, artist.xHandle);
+    const person = structuredData(work)['@graph'].find(node => node['@type'] === 'Person');
+    assert.ok(person && 'sameAs' in person);
+    assert.deepEqual(person.sameAs, [artist.linkedin, artist.artstation, artist.x]);
+  }
+});
+
 test('index public pages in production, not Vercel previews', () => {
   const previous = process.env.VERCEL_ENV;
   try {

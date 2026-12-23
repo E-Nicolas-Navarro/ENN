@@ -1,3 +1,5 @@
+const xUsername = '_Nico_brc_';
+
 export const artist = {
   name: 'Enzo Nicolas Navarro',
   initials: 'ENN',
@@ -5,6 +7,8 @@ export const artist = {
   email: 'enicolasnavarro@gmail.com',
   linkedin: 'https://www.linkedin.com/in/enzo-nicol%C3%A1s-navarro/',
   artstation: 'https://www.artstation.com/nicolas_navarro',
+  x: `https://x.com/${xUsername}`,
+  xHandle: `@${xUsername}`,
 };
 
 export const profile = {

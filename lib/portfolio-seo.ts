@@ -77,7 +77,10 @@ export function pageMetadata(work?: CaseStudy): Metadata {
       type: 'website', siteName: artist.name, locale: 'en_US',
       title, description, url, images: [image],
     },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    twitter: {
+      card: 'summary_large_image', site: artist.xHandle, creator: artist.xHandle,
+      title, description, images: [image],
+    },
   };
 }
 
@@ -86,7 +89,7 @@ const person = {
   name: artist.name, alternateName: [artist.initials, 'Enzo Nicolás Navarro'],
   jobTitle: artist.role, url: home,
   worksFor: { '@type': 'Organization', name: 'basement.studio', url: 'https://basement.studio/' },
-  sameAs: [artist.linkedin, artist.artstation],
+  sameAs: [artist.linkedin, artist.artstation, artist.x],
   knowsAbout: ['Real-time 3D', '3D modeling', 'Asset optimization', 'Shaders', 'Visual effects', 'Blender'],
 };
 const author = { '@id': person['@id'] };

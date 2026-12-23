@@ -61,6 +61,7 @@ export function PortfolioView({ rig, take = 0, lens = true, children, works = pu
           <a className="email-link" href={`mailto:${artist.email}`}>{artist.email} <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
           <a href={artist.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
           <a href={artist.artstation} target="_blank" rel="noreferrer">ArtStation <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
+          <a href={artist.x} target="_blank" rel="me noreferrer" aria-label={`X (Twitter) ${artist.xHandle}`}>X (Twitter) <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} style={{ verticalAlign: "-0.12em" }} /></a>
         </div>
         <span>{artist.initials} / {artist.name}</span>
       </footer>
