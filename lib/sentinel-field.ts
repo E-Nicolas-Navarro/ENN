@@ -16,6 +16,10 @@ import { heroDepth } from './hero-depth';
 import { createFieldRig, type FieldPose } from './sentinel-field-rig';
 import { finish } from './sentinel-finish';
 import { createHoodShadow, tailor } from './sentinel-wardrobe';
+import { CORD_NODES, createCords } from './sentinel-cords';
+import { createPlay } from './sentinel-play';
+import { Temper } from './sentinel-temper';
+import { createTouch } from './sentinel-touch';
 import { createLinework } from './sentinel-lens/linework';
 import { amberFrame, createShot, type HeroTake, portraitCamera, registerOptic } from './sentinel-lens/shot';
 
@@ -66,6 +70,11 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     clock: { value: 0 }, feather: { value: 0 },
   };
   const ties = [0, 1].map(() => ({ swing: { value: 0 }, velocity: 0 }));
+  // The cover reacts to where it is touched and hangs its drawstrings from a
+  // solved rope. The turntable viewer has no overlay and keeps a simple swing.
+  const temper = overlay ? motion.temper = new Temper() : null;
+  const touch = overlay ? createTouch(rig, body.scene, suit.scene) : null;
+  const cords = overlay && createCords(suit.scene, field, rig.worldPivot, rig.hood, rig.shoulders);
   let elapsed = 0;
   // The home and the comparison start on the same lens shot. Only the
   // lab's replay controls can switch back to the original amber assembly.
@@ -73,13 +82,36 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
   const shot = createShot(), film = new PerspectiveCamera();
   let variant: HeroTake = overlay ? 'lens' : 'original';
   let reveal = 0;
+  // Client pixels to the portrait's own crop, from its bottom left corner.
+  function locate({ clientX, clientY }: { clientX: number; clientY: number }) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width * canvas.width - viewport.x) / viewport.z,
+      y: ((1 - (clientY - rect.top) / rect.height) * canvas.height - viewport.y) / viewport.w,
+      height: viewport.w * rect.height / canvas.height, aspect: viewport.z / viewport.w,
+    };
+  }
+  function react(event: MouseEvent) {
+    if (!temper || !touch || assembling || field.showWire.value) return;
+    // The keyboard has no position. Treat it as a tap on the main lens.
+    let x = primary.z, y = primary.w;
+    if (event.detail) ({ x, y } = locate(event));
+    const contact = touch.probe(2 * x - 1, 2 * y - 1);
+    if (!contact) return;
+    motion.notice();
+    temper.touch(contact);
+    if (contact.seam) motion.hood.press(contact.seam.u, contact.seam.v, contact.seam.push);
+    return contact.zone;
+  }
   function pulse(event: MouseEvent) {
-    motion.pulse();
+    const ink = temper ? .45 : 1;
+    // A blink reads as a blink only if the lamps are not also flaring.
+    if (react(event) !== 'lens' && !temper?.sulking) motion.pulse();
     if (variant === 'original' || !linework || field.showWire.value) return;
     // Enter/Space have no surface hit. Start at the primary optic instead.
-    if (!event.detail) return linework.press(-1,0);
+    if (!event.detail) return linework.press(-1,0,ink);
     const rect = canvas.getBoundingClientRect();
-    linework.press((event.clientX - rect.left) / rect.width, 1 - (event.clientY - rect.top) / rect.height);
+    linework.press((event.clientX - rect.left) / rect.width, 1 - (event.clientY - rect.top) / rect.height, ink);
   }
   const shadow = createHoodShadow(suit.scene.getObjectByName('Hood')!, field);
   const lighting = { ...field, ...shadow.uniforms };
@@ -99,7 +131,9 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
       const key = source.uuid + (hood ? ':hood' : '') + tie;
       if (!cache.has(key)) {
         const material = model === body.scene
-          ? finish(source, { value: false }, lighting) : tailor(source, hood, tie ? { ...field, swing: ties[tie-1].swing } : field, tie);
+          ? finish(source, { value: false }, lighting)
+          : tailor(source, hood, tie ? { ...field, ...cords ? cords.uniforms[tie-1] : { swing: ties[tie-1].swing } } : field,
+            tie, cords ? CORD_NODES : 0);
         cache.set(key, material);
         materials.add(material);
       }
@@ -137,6 +171,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
   function startIntro(mode: IntroMode, restart = false) {
     if ((!restart && assembling) || field.showWire.value || !motion.greet(restart)) return;
     linework?.reset();
+    temper?.reset();
     assembling = mode;
     glow = reveal = 0;
   }
@@ -192,13 +227,24 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
       aura.resize(viewport.z, viewport.w);
     }
   }
+  if (overlay && temper && cords) createPlay({
+    canvas, overlay, signal, temper, cords, camera, primary, secondary, locate,
+    ready: () => !assembling && !field.showWire.value,
+  });
   function draw(seconds: number, neural: Float32Array | null = null) {
     if (overlay) motion.depth = heroDepth.value;
+    if (temper && cords) {
+      const pull = cords.pull;
+      temper.tug(pull?.side ?? 1, pull?.amount ?? 0);
+      if (pull?.amount) motion.hood.press(pull.seam[0], pull.seam[1], .15 * pull.side * pull.amount);
+      if (temper.busy) motion.notice();
+    }
     motion.advance(seconds);
     // Two damped pendulums: the heavier tips lag the turn, then settle
     // under gravity. Short substeps keep the spring stable on touch devices.
     const dt = Math.min(seconds, .1);
-    const steps = Math.ceil(dt * 120);
+    const steps = cords ? 0 : Math.ceil(dt * 120);
+    if (cords) elapsed += dt;
     for (let n = 0; n < steps; n++) {
       const h = dt / steps;
       elapsed += h;
@@ -208,8 +254,10 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
         tie.swing.value += h*tie.velocity;
       });
     }
+    if (!assembling && seconds && !field.showWire.value) touch?.warm(1.5);
     rig.update(motion);
     fabric.update(seconds, neural);
+    cords?.update(seconds, motion.wind, camera);
     const age = motion.greetingAge;
     const lens = variant === 'lens';
     const take = assembling && lens ? linework : undefined;
@@ -236,7 +284,7 @@ export async function createSentinel(canvas: HTMLCanvasElement, signal: AbortSig
     }
     field.introTime.value = sampling ? motion.greetingAge : -1;
     field.feather.value = sampling && moving && viewport.x > 0 ? Math.min(1,5*intro.scatter) : 0;
-    field.ignite.value = intro.ignite;
+    field.ignite.value = intro.ignite * Math.max(0, temper?.light.value ?? 1);
     field.clock.value = elapsed;
     // Resting on the model never brings the registration drawing back.
     reveal = assembling ? 0 : Math.min(sentinelEye.guides, reveal + dt / .36);

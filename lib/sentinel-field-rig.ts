@@ -70,7 +70,7 @@ export function createFieldRig(model: Object3D, pose: FieldPose) {
       const origin = new Vector3(main ? .075 : -.075, 0, 0).sub(pivot).divide(head.scale);
       const throwX = (main ? .0039 : .00185) / head.scale.x;
       mechanisms.push(m => {
-        const stop = m.iris.value * (main ? .245 : .13);
+        const stop = Math.max(m.iris.value, m.temper?.lid.value ?? 0) * (main ? .245 : .13);
         object.scale.set(1 - stop, 1 - stop, 1);
         object.position.set(origin.x * stop + throwX * m.gazeX,
           origin.y * stop + throwX * m.gazeY, 0);
@@ -88,7 +88,10 @@ export function createFieldRig(model: Object3D, pose: FieldPose) {
   function update(m: SentinelMotion) {
     // Motor and orbit share the travel. At the right stop we see the optical
     // rail approximately head-on, without asking the rods for a 29° swing.
-    neck.setFromEuler(angles.set(-m.pitch.value, 1.35 * m.yaw.value, m.roll.value));
+    const recoil = m.temper;
+    const yaw = recoil ? Math.max(-.3, Math.min(.3, m.yaw.value + recoil.yaw.value)) : m.yaw.value;
+    const pitch = recoil ? Math.max(-.19, Math.min(.19, m.pitch.value + recoil.pitch.value)) : m.pitch.value;
+    neck.setFromEuler(angles.set(-pitch, 1.35 * yaw, m.roll.value + (recoil?.roll.value ?? 0)));
     coat.setFromEuler(angles.set(-m.shoulderPitch.value, m.shoulderYaw.value, m.shoulderRoll.value));
     fabric.identity().slerp(neck, pose.follow);
     hood.setFromMatrix4(rotation(fabric));
@@ -107,7 +110,7 @@ export function createFieldRig(model: Object3D, pose: FieldPose) {
     for (const move of mechanisms) move(m);
     camera.quaternion.setFromEuler(angles.set(-m.orbitPitch.value, 1.48 * m.orbitYaw.value, 0)).invert();
     camera.position.copy(home).sub(centre).applyQuaternion(camera.quaternion).add(centre);
-    camera.zoom = (1 + .155 * m.push.value) * (1 + .09 * m.depth);
+    camera.zoom = (1 + .155 * m.push.value) * (1 + .055 * (recoil?.lean.value ?? 0)) * (1 + .09 * m.depth);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     optic(lens, .075, .19684);

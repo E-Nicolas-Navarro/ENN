@@ -1,3 +1,5 @@
+import type { Temper } from './sentinel-temper';
+
 // Both rigs share the same membrane topology but each has its own rest cut.
 export const SENTINEL_BASE = '/studies/sentinel/live/v5/';
 export const SENTINEL_FIELD = '/studies/sentinel/v6/';
@@ -36,6 +38,13 @@ export class Hood {
   private readonly velocity = new Float32Array(COLS * ROWS);
   private readonly freedom = new Float32Array(COLS * ROWS);
 
+  private dent = { x: 0, y: 0, push: 0, left: 0 };
+
+  // A fingertip: brief, local and inwards. The membrane carries it outwards.
+  press(u: number, v: number, push: number) {
+    this.dent = { x: u * (COLS - 1), y: v * (ROWS - 1), push, left: .13 };
+  }
+
   constructor() {
     for (let y = 0; y < ROWS - 1; y++) {
       for (let x = 1; x < COLS - 1; x++) {
@@ -52,6 +61,8 @@ export class Hood {
     const turn = Math.tanh(Math.abs(turnSpeed) * 8);
     const gust = wind ? (.55 + .45 * Math.sin(.75 * t - .32)) : 0;
     const strength = wind ? .012 + .009 * gust : 0;
+    const dent = this.dent, pressed = dent.left > 0;
+    dent.left -= STEP;
     for (let y = 0; y < ROWS - 1; y++) {
       for (let x = 1; x < COLS - 1; x++) {
         const i = y * COLS + x;
@@ -62,6 +73,7 @@ export class Hood {
         const traveling = turn * Math.sin(.46 * t - .14 * x - .32 * y);
         const target = this.freedom[i] * (strength * wave - .0035 * traveling);
         v[i] += STEP * (280 * tension + 130 * (target - p[i]) - 14 * v[i]);
+        if (pressed) v[i] += STEP * 20 * dent.push * Math.exp(-((x - dent.x) ** 2 + (y - dent.y) ** 2) / 11);
       }
     }
     for (let i = 0; i < p.length; i++) p[i] = clamp((p[i] + STEP * v[i]) / MAX_FOLD) * MAX_FOLD;
@@ -90,6 +102,8 @@ export class SentinelMotion {
   gazeX = 0;
   gazeY = 0;
   wind = true;
+  /** Reactions to touch. Only the cover installs one. */
+  temper: Temper | null = null;
   private time = 0;
   private carry = 0;
   private target: { x: number; y: number } | null = null;
@@ -124,6 +138,8 @@ export class SentinelMotion {
     this.releaseAt = this.time + hold;
   }
 
+  // A touch counts as company: it postpones the idle looks around.
+  notice() { this.lastInput = this.time; }
   release() { this.target = null; }
   inspect() {
     this.lastInput = this.time;
@@ -142,6 +158,7 @@ export class SentinelMotion {
       this.carry -= STEP;
       const t = this.time += STEP;
       const age = t - this.greetingAt;
+      this.temper?.step(STEP);
       this.stepLook(t, age);
       this.stepOptics(t, age);
       this.hood.step(t, this.wind, this.yaw.velocity);
@@ -197,8 +214,17 @@ export class SentinelMotion {
     }
 
     // The lens finds the point first; the weight of the head follows.
-    this.gazeX += .24 * (x - this.gazeX);
-    this.gazeY += .24 * (y - this.gazeY);
+    let eyeX = x, eyeY = y;
+    if (this.temper) {
+      const { look } = this.temper;
+      x += (look.x - x) * look.head;
+      y += (look.y - y) * look.head;
+      roll += (look.roll - roll) * look.head;
+      eyeX += (look.gazeX - eyeX) * look.eyes;
+      eyeY += (look.gazeY - eyeY) * look.eyes;
+    }
+    this.gazeX += .24 * (eyeX - this.gazeX);
+    this.gazeY += .24 * (eyeY - this.gazeY);
     this.yaw.step(x * (x > 0 ? .22 : .18), 12);
     this.pitch.step(y * .14, 11);
     this.roll.step(roll, 10);
@@ -241,7 +267,7 @@ export class SentinelMotion {
     let ready = this.focus.value > .9;
     for (const fin of this.fins) {
       // Re-engage a returning leaf without sending a second closing wave.
-      const open = ready || (focusing && fin.value > .15);
+      const open = ready || (focusing && fin.value > .15) || !!this.temper?.huff;
       fin.step(open ? 1 : 0, open ? 16 : 12);
       ready = fin.value > .5;
     }

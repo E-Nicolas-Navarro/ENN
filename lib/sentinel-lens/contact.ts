@@ -57,11 +57,11 @@ export function createContact(renderer: ContactRenderer, head: Object3D, lens: V
   const record = new Scene();
   record.add(new Mesh(plane,picker));
   renderer.compile(record,flat);
-  let pending = false;
+  let pending = false, ink = 1;
   const active = (t: number) => pending || t - uniforms.fresh.value.at < INK_END;
   return {
     uniforms, active,
-    press(x: number, y: number) { touch.value.set(x,y); pending = true; },
+    press(x: number, y: number, level = 1) { touch.value.set(x,y); pending = true; ink = level; },
     reset() {
       pending = false;
       uniforms.fresh.value.at = uniforms.prior.value.at = -Infinity;
@@ -88,8 +88,8 @@ export function createContact(renderer: ContactRenderer, head: Object3D, lens: V
       }
       uniforms.toClip.value.copy(current).invert();
       const fresh = uniforms.fresh.value;
-      advance(fresh,t);
-      advance(uniforms.prior.value,t,1 - MathUtils.smoothstep(t-fresh.at,0,.14));
+      advance(fresh,t,ink);
+      advance(uniforms.prior.value,t,ink * (1 - MathUtils.smoothstep(t-fresh.at,0,.14)));
     },
     dispose() { stamp.dispose(); picker.dispose(); },
   };

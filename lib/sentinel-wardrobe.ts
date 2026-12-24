@@ -13,7 +13,15 @@ const vertexShader = /* glsl */ `
   uniform vec3 pivot;
   uniform mat3 hoodTurn, shoulders;
   uniform float hemLag;
-  #ifdef TIE
+  #ifdef ROPE
+    uniform vec3 cordAt[ROPE], cordAxis[ROPE], stockAt[ROPE], stockAxis[ROPE];
+    // Shortest rotation between two unit axes. Keeps the lace round.
+    vec3 bend(vec3 p, vec3 a, vec3 b) {
+      vec3 k = cross(a, b);
+      float c = dot(a, b);
+      return p * c + cross(k, p) + k * dot(k, p) / max(.02, 1. + c);
+    }
+  #elif defined(TIE)
     uniform float swing;
   #endif
   varying vec3 facing, stock;
@@ -37,7 +45,18 @@ const vertexShader = /* glsl */ `
       vec3 gust = clothOffset(_seam.xy) * ${MAX_FOLD};
       float freeEdge = 1. - .94 * smoothstep(.025, .217, position.y);
       world += vec3(gust.x, gust.z, -gust.y) * (.25 + .75 * high) * freeEdge;
-      #ifdef TIE
+      #ifdef ROPE
+        // Each vertex keeps its place around the solved centreline.
+        int link = 0;
+        for (int i = 1; i < ROPE - 1; i++) if (position.y < stockAt[i].y) link = i;
+        float along = (stockAt[link].y - position.y) / (stockAt[link].y - stockAt[link+1].y);
+        vec3 spoke = position - mix(stockAt[link], stockAt[link+1], along);
+        float turn = clamp(along, 0., 1.);
+        vec3 was = hoodTurn * normalize(mix(stockAxis[link], stockAxis[link+1], turn));
+        vec3 now = normalize(mix(cordAxis[link], cordAxis[link+1], turn));
+        world = mix(cordAt[link], cordAt[link+1], along) + bend(hoodTurn * spoke, was, now);
+        facing = bend(hoodTurn * normal, was, now);
+      #elif defined(TIE)
         // Bend progressively below the eyelet. The ferrule is past the
         // end of the bend, so it translates as one solid piece.
         float rootY = TIE == 1 ? -.2117 : -.1753;
@@ -128,13 +147,13 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function tailor(source: MeshStandardMaterial, hood: boolean, field: Record<string, IUniform>, tie = 0) {
+export function tailor(source: MeshStandardMaterial, hood: boolean, field: Record<string, IUniform>, tie = 0, rope = 0) {
   const lining = source.name.includes('Felt lining');
   const thread = lining ? 123 : source.name.includes('Webbing') ? 76
     : /sailcloth|bias wrap|Cotton facing/.test(source.name) ? 110 : 0;
   return new ShaderMaterial({
     name: source.name,
-    defines: tie ? { HOOD: 1, TIE: tie } : hood ? { HOOD: 1 } : {},
+    defines: tie ? { HOOD: 1, TIE: tie, ...rope && { ROPE: rope } } : hood ? { HOOD: 1 } : {},
     vertexShader, fragmentShader, vertexColors: true, side: DoubleSide,
     uniforms: {
       ...field, dye: { value: source.color }, metal: { value: source.metalness },
